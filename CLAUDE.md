@@ -15,7 +15,7 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 
 | Command | What it does | Needs Docker |
 |---|---|---|
-| `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon, git hooks. Docker down and missing hooks are warnings only. | No |
+| `make doctor` | Checks Java 21, Node (^20.19, ^22.12 or >=24), npm, `node_modules`, Docker daemon, git hooks. Docker down and missing hooks are warnings only. | No |
 | `make hooks` | Installs the git hooks (`lefthook.yml`, see Git hooks) and the pinned tools they use (lefthook, gitleaks, osv-scanner) into `.tools/`. Once per clone; again after a tool version change. | No |
 | `make check` | Frontend format check (Prettier), lint (type-aware ESLint), type check, unit tests and their coverage minimum, knip (unused files, exports, dependencies), production-bundle check (no dev-auth code), dependency rules (dependency-cruiser), generated API types up to date; backend format check (Spotless), compile with `-Xlint:all`, Error Prone and NullAway as errors, every test that needs no database (the API contract test included), its coverage minimum, and the ArchUnit rules. Prints the baselined count per rule (ESLint, knip, ArchUnit). Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
@@ -70,6 +70,9 @@ Installed by `make hooks` into `.git/hooks/`; they call the lefthook binary in `
   when Java files are staged. Formatting fixes are re-staged; unstaged changes in the same file stay unstaged. Lint
   errors fail the commit (the ESLint baseline still applies).
 - pre-push: `make check`.
+- Jobs that need Node run through `scripts/harness/with-node.sh`: when the node on PATH is unsupported (an IDE's git
+  often has a different PATH than the terminal), it uses the newest nvm-installed version of the `.nvmrc` major, and
+  fails with a clear message if there is none.
 - A real secret flagged by gitleaks: remove it from the change. A false positive: add the narrowest allowlist entry to
   `.gitleaks.toml`, with its reason.
 
@@ -124,7 +127,8 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 
 ## Local setup
 
-- Java 21, Node 20.19+ / 22.12+, Docker.
+- Java 21, Node ^20.19, ^22.12 or >=24 (`.nvmrc`: 24; Vite 7 needs 20.19+/22.12+, dependency-cruiser refuses 23),
+  Docker.
 - `recipe-ui/package-lock.json` must satisfy `npm ci` under npm 10 (the `node:20-alpine` image in
   `recipe-ui/Dockerfile`). npm 11 can write a lock npm 10 rejects (missing optional peers such as `@emnapi/*`); after
   changing dependencies, regenerate it there:
@@ -155,7 +159,7 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 recipes/
 ├── Makefile                       # entry point: help, doctor, hooks, check, test, format, api, lock, audit, java-warnings, up/down, e2e
 ├── scripts/harness/               # step.sh (logging step runner), doctor.sh, baseline-counts.sh (baselined counts),
-│                                  #   tools.sh (pinned lefthook, gitleaks, osv-scanner in .tools/)
+│                                  #   tools.sh (pinned lefthook, gitleaks, osv-scanner in .tools/), with-node.sh
 ├── lefthook.yml, .gitleaks.toml   # git hooks (make hooks) and the secret scan's allowlist
 ├── gradle.lockfile                # every resolved backend dependency version (make lock); scanned by make audit
 ├── scripts/dev/                   # stack.sh (make up/down/status/logs/seed/reset-db), seed.sql

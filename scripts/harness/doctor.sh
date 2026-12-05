@@ -17,14 +17,14 @@ else
   bad "java not found on PATH (Java 21 required)"
 fi
 
-# Node: Vite 7 needs ^20.19 or >=22.12
+# Node: Vite 7 needs ^20.19 or >=22.12; dependency-cruiser ^20.12, ^22 or >=24
 if command -v node >/dev/null 2>&1; then
   nv=$(node -v | sed 's/^v//')
   major=${nv%%.*}; rest=${nv#*.}; minor=${rest%%.*}
-  if { [ "$major" -eq 20 ] && [ "$minor" -ge 19 ]; } || { [ "$major" -eq 22 ] && [ "$minor" -ge 12 ]; } || [ "$major" -ge 23 ]; then
+  if scripts/harness/with-node.sh --check; then
     ok "Node $nv"
   else
-    bad "Node ^20.19 or >=22.12 required (found $nv)"
+    bad "Node ^20.19, ^22.12 or >=24 required (found $nv; dependency-cruiser refuses 23). .nvmrc: $(cat .nvmrc)"
   fi
 else
   bad "node not found on PATH"
