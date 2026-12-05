@@ -16,9 +16,11 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 | Command | What it does | Needs Docker |
 |---|---|---|
 | `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon. Docker down is a warning only. | No |
-| `make check` | Frontend lint, type check, unit tests, production-bundle check (no dev-auth code); backend compile and every test that needs no database. Runs all steps, then fails if any failed. | No |
+| `make check` | Frontend lint, type check, unit tests, production-bundle check (no dev-auth code); backend format check (Spotless), compile with `-Xlint:all`, Error Prone and NullAway as errors, every test that needs no database, and its coverage minimum. Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
-| `make test` | Every test: frontend (unit + bundle check), backend non-DB, and DB-backed against a throwaway Testcontainers Postgres. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
+| `make test` | Every test: frontend (unit + bundle check), backend non-DB, and DB-backed against a throwaway Testcontainers Postgres, then the coverage minimum for all backend tests together. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
+| `make format` | Formats the backend Java sources (`spotlessApply`, palantir-java-format). Run it before `make check` after editing Java. | No |
+| `make java-warnings` | Compiles with the baselined static-analysis rules switched on as warnings and prints hits per rule (the V3 work list); never fails on them. Full list in `build/logs/java-warnings.log`. | No |
 | `make e2e` | Playwright suite (`e2e/tests/`) in headless Chromium against a throwaway stack: fresh Postgres container on :15432 (seeded), backend jar on :18080 (`e2e` profile: dev login, Anthropic stub), `vite build --mode e2e` bundle served by `vite preview` on :14173. Always torn down; runs alongside `make up`. `ARGS=tests/import.spec.ts` (any Playwright args) runs part of it. ~35 s. | Yes |
 | `make up` | Starts Postgres (compose), the backend jar (`dev` profile: dev login, Anthropic stub) and the Vite dev server (`VITE_AUTH_MODE=dev`) in the background; waits for `/actuator/health` and the UI; seeds if the database has no recipes; prints the URLs. Idempotent. | Yes |
 | `make down` | Stops what `make up` started (UI, backend, Postgres container). Database data is kept. | No |
@@ -68,6 +70,9 @@ Use these only when `make` has no target for what you need.
 ```bash
 ./gradlew test                     # backend tests without a database or Docker (what make check runs)
 ./gradlew integrationTest          # @PostgresTest classes against a Testcontainers Postgres (needs Docker)
+./gradlew spotlessApply            # format Java (spotlessCheck: verify only)
+./gradlew jacocoTestReport         # coverage of the non-DB tests: build/reports/jacoco/test/html
+./gradlew jacocoAllReport          # coverage of all backend tests (needs Docker): build/reports/jacoco/all/html
 ./gradlew bootRun                  # backend on :8080; Spring Boot Docker Compose support starts compose.yaml
 cd recipe-ui && npm run dev        # frontend on :5173, proxies /api/* to :8080
 cd recipe-ui && npm test           # Vitest, single run
@@ -110,7 +115,7 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 
 ```
 recipes/
-├── Makefile                       # entry point: help, doctor, check
+├── Makefile                       # entry point: help, doctor, check, test, format, java-warnings, up/down, e2e
 ├── scripts/harness/               # step.sh (logging step runner), doctor.sh
 ├── scripts/dev/                   # stack.sh (make up/down/status/logs/seed/reset-db), seed.sql
 ├── scripts/e2e/                   # run.sh (make e2e: throwaway stack + Playwright), playwright-mcp.sh (.mcp.json)
@@ -305,6 +310,21 @@ Add a new `V<n>__<Name>.sql`; never edit an applied migration.
 - Import tests rely on `dev-fixtures/` (pages and Anthropic stub responses); change those and the tests together.
 - Prefer roles, labels and visible text for locators; the app has no test ids.
 
+### Backend static analysis (`build.gradle`)
+
+- Formatting: Spotless with palantir-java-format, unused imports removed. `make check` fails on unformatted Java;
+  `make format` fixes it. The reformat commit is listed in `.git-blame-ignore-revs`.
+- Compile: `-Xlint:all` (minus `processing`), Error Prone's default checks, and NullAway on main code (the
+  `com.maxgarfinkel.recipes` packages; null-annotate with `org.jspecify.annotations.Nullable`). All with `-Werror`,
+  for main and test code, so any new hit fails `make check`.
+- Baseline: rules and classes that had hits when this was added are listed at the top of the static-analysis block
+  in `build.gradle` (`baselineErrorProneChecks`, `baselineXlint`, `baselineNullAwayClasses`) and are off in the normal
+  build. That is the only place they're listed; `make java-warnings` shows their hits. Don't add to these lists: fix
+  new hits. When you fix all hits of an entry, delete the entry.
+- Coverage: JaCoCo minimums (line and branch) in `coverageMinimums`: `test` for the non-DB tests (`make check`), `all`
+  for all backend tests (`make test`). Raise them when coverage rises; never lower them. `lombok.config` marks
+  Lombok-generated code so JaCoCo skips it.
+
 ### Lint baseline
 
 `recipe-ui/eslint-suppressions.json` records existing ESLint errors (ESLint bulk suppressions) so lint stays green.
@@ -318,7 +338,9 @@ Don't add to it: fix new errors. When you fix a suppressed one, run `npx eslint 
 | File | Purpose |
 |---|---|
 | `Makefile` | Entry point targets |
-| `build.gradle` | Spring Boot 3.3.5, dependencies, `test` / `integrationTest` split, datasource guard |
+| `build.gradle` | Spring Boot 3.3.5, dependencies, `test` / `integrationTest` split, datasource guard, Spotless, Error Prone / NullAway / `-Xlint` with their baseline, JaCoCo minimums |
+| `lombok.config` | Marks Lombok-generated code (`@lombok.Generated`) so coverage ignores it |
+| `.git-blame-ignore-revs` | Mechanical commits (the H6 reformat) for `git blame --ignore-revs-file` |
 | `src/main/resources/application.yaml` | Datasource, Auth0, Anthropic, upload limits (env vars with local defaults) |
 | `recipe-ui/vite.config.ts` | React + Tailwind plugins, `/api` proxy (target `API_PROXY_TARGET`, default `:8080`; also used by `vite preview`), Vitest config |
 | `e2e/playwright.config.ts` | Playwright: base URL `E2E_BASE_URL` (default `:14173`), 1 worker, traces/screenshots on failure into `build/e2e/` |

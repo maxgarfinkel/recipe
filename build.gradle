@@ -2,6 +2,9 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '3.3.5'
     id 'io.spring.dependency-management' version '1.1.6'
+    id 'com.diffplug.spotless' version '8.12.0'
+    id 'net.ltgt.errorprone' version '5.2.0'
+    id 'jacoco'
 }
 
 group = 'com.maxgarfinkel'
@@ -53,6 +56,69 @@ dependencies {
     testImplementation 'org.testcontainers:postgresql'
 
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+    errorprone 'com.uber.nullaway:nullaway:0.14.4'
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+    testCompileOnly 'org.jspecify:jspecify:1.0.0'
+}
+
+import net.ltgt.gradle.errorprone.CheckSeverity
+
+// ---------------------------------------------------------------------------------------------------------------
+// Static analysis: javac -Xlint:all, Error Prone and NullAway (main code only), all with -Werror.
+// Every rule that had no hits when H6 added it fails the build. The rules below had hits then: they are switched
+// off in the normal build and are phase 2's work list (V3). Fix the hits, then delete the entry.
+// `make java-warnings` (./gradlew compileJava compileTestJava -PjavaWarnings) compiles with these on, as warnings.
+// Don't add to these lists: fix new hits instead.
+// ---------------------------------------------------------------------------------------------------------------
+def baselineErrorProneChecks = [
+        'StringCaseLocaleUsage',
+        'UnnecessaryParentheses',
+        'UnusedVariable',
+]
+def baselineXlint = [
+        'serial',
+]
+// NullAway treats these classes as unannotated: it neither checks them nor trusts their signatures.
+def baselineNullAwayClasses = [
+        'com.maxgarfinkel.recipes.ingredient.Ingredient',
+        'com.maxgarfinkel.recipes.ingredient.IngredientAliasService',
+        'com.maxgarfinkel.recipes.ingredient.IngredientDto',
+        'com.maxgarfinkel.recipes.ingredient.IngredientService',
+        'com.maxgarfinkel.recipes.recipe.IngredientQuantity',
+        'com.maxgarfinkel.recipes.recipe.Recipe',
+        'com.maxgarfinkel.recipes.recipe.importing.ImportService',
+        'com.maxgarfinkel.recipes.recipe.importing.IngredientLineParser',
+        'com.maxgarfinkel.recipes.recipe.importing.LlmIngredientRefiner',
+        'com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft',
+        'com.maxgarfinkel.recipes.recipe.importing.SchemaOrgExtractor',
+        'com.maxgarfinkel.recipes.recipe.importing.StubAnthropicClient',
+        'com.maxgarfinkel.recipes.recipe.importing.VisionRecipeExtractor',
+        'com.maxgarfinkel.recipes.unit.Unit',
+        'com.maxgarfinkel.recipes.user.AppUser',
+]
+// Never checked: `processing` only reports annotations no processor claimed (JPA, Spring), not a code problem.
+def neverXlint = ['processing']
+
+def showBaseline = providers.gradleProperty('javaWarnings').isPresent()
+
+tasks.withType(JavaCompile).configureEach {
+    def mainCode = name == 'compileJava'
+    def lintOff = neverXlint + (showBaseline ? [] : baselineXlint)
+    options.compilerArgs += ['-Xlint:all,' + lintOff.collect { "-$it" }.join(','), '-Xmaxwarns', '10000']
+    if (!showBaseline) {
+        options.compilerArgs += ['-Werror']
+    }
+    options.errorprone {
+        disableWarningsInGeneratedCode = true
+        baselineErrorProneChecks.each { check(it, showBaseline ? CheckSeverity.WARN : CheckSeverity.OFF) }
+        check('NullAway', mainCode ? (showBaseline ? CheckSeverity.WARN : CheckSeverity.ERROR) : CheckSeverity.OFF)
+        option('NullAway:AnnotatedPackages', 'com.maxgarfinkel.recipes')
+        if (!showBaseline) {
+            option('NullAway:UnannotatedClasses', baselineNullAwayClasses.join(','))
+        }
+    }
 }
 
 // Backend tests are split by the @Tag("db") marker (added by @PostgresTest):
@@ -84,4 +150,85 @@ tasks.register('integrationTest', Test) {
     useJUnitPlatform {
         includeTags 'db'
     }
+}
+
+// Formatting: `./gradlew spotlessCheck` (in `make check`) fails on unformatted Java; `./gradlew spotlessApply` fixes it.
+spotless {
+    java {
+        target 'src/*/java/**/*.java'
+        palantirJavaFormat('2.103.0')
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Coverage (JaCoCo). Two minimums, each set at the coverage measured when H6 added it, rounded down:
+//   jacocoTestCoverageVerification - non-DB tests only (`make check`)
+//   jacocoAllCoverageVerification  - non-DB + DB tests (`make test`)
+// Reports: build/reports/jacoco/test/html, build/reports/jacoco/all/html. Raise the minimums when coverage
+// rises (V5); never lower them.
+// ---------------------------------------------------------------------------------------------------------------
+jacoco {
+    toolVersion = '0.8.16'
+}
+
+def coverageMinimums = [
+        test: [LINE: 0.67, BRANCH: 0.64],   // measured 2026-12-05: 67.6 % lines, 64.6 % branches
+        all : [LINE: 0.92, BRANCH: 0.76],   // measured 2026-12-05: 92.8 % lines, 76.3 % branches
+]
+
+def coverageRules = { Map<String, BigDecimal> minimums ->
+    return {
+        rule {
+            minimums.each { counterName, minimum ->
+                limit {
+                    counter = counterName
+                    value = 'COVEREDRATIO'
+                    it.minimum = minimum
+                }
+            }
+        }
+    }
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn tasks.named('test')
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn tasks.named('test')
+    violationRules coverageRules(coverageMinimums.test)
+}
+
+def allExecutionData = files(
+        layout.buildDirectory.file('jacoco/test.exec'),
+        layout.buildDirectory.file('jacoco/integrationTest.exec'))
+
+tasks.register('jacocoAllReport', JacocoReport) {
+    description = 'Coverage report for the non-DB and DB tests together.'
+    group = 'verification'
+    dependsOn tasks.named('test'), tasks.named('integrationTest')
+    executionData allExecutionData
+    sourceSets sourceSets.main
+    reports {
+        xml.required = true
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir('reports/jacoco/all/html')
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/all/jacocoAllReport.xml')
+    }
+}
+
+tasks.register('jacocoAllCoverageVerification', JacocoCoverageVerification) {
+    description = 'Fails if coverage of the non-DB and DB tests together is below its minimum.'
+    group = 'verification'
+    dependsOn tasks.named('test'), tasks.named('integrationTest')
+    executionData allExecutionData
+    sourceSets sourceSets.main
+    violationRules coverageRules(coverageMinimums.all)
 }

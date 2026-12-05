@@ -11,7 +11,7 @@ GRADLE := ./gradlew --console=plain
 NPM    := npm --prefix recipe-ui
 UI_DEPS := recipe-ui/node_modules/.package-lock.json
 
-.PHONY: help doctor check check-frontend check-backend test e2e require-docker up down status logs seed reset-db
+.PHONY: help doctor check check-frontend check-backend java-warnings format test e2e require-docker up down status logs seed reset-db
 
 help: ## List targets
 	@echo "Usage: make <target>"
@@ -37,11 +37,21 @@ check-frontend: $(UI_DEPS) ## Frontend lint, type check, unit tests and the no-d
 	$(STEP) frontend-bundle-check $(NPM) run test:bundle || failed=1; \
 	exit $$failed
 
-check-backend: ## Backend compile and tests that need no database
+check-backend: ## Backend format, compile (-Xlint, Error Prone, NullAway), non-DB tests and their coverage minimum
 	@failed=0; \
-	$(STEP) backend-compile   $(GRADLE) compileJava compileTestJava || failed=1; \
-	$(STEP) backend-unit-test $(GRADLE) test                        || failed=1; \
+	$(STEP) backend-format    $(GRADLE) spotlessCheck                    || failed=1; \
+	$(STEP) backend-compile   $(GRADLE) compileJava compileTestJava      || failed=1; \
+	$(STEP) backend-unit-test $(GRADLE) test                             || failed=1; \
+	$(STEP) backend-coverage  $(GRADLE) jacocoTestReport jacocoTestCoverageVerification || failed=1; \
 	exit $$failed
+
+java-warnings: ## List the backend's baselined static-analysis hits (the V3 work list); never fails on them
+	@$(STEP) java-warnings $(GRADLE) compileJava --rerun compileTestJava --rerun -PjavaWarnings && \
+	  grep -oE 'warning: \[[A-Za-z]+\]' build/logs/java-warnings.log | sort | uniq -c | sort -rn; \
+	  echo "Full list: build/logs/java-warnings.log"
+
+format: ## Format the backend Java sources (Spotless)
+	@$(STEP) backend-format-apply $(GRADLE) spotlessApply
 
 test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-backed (Testcontainers; needs Docker)
 	@echo "make test  (logs in build/logs/)"
@@ -50,6 +60,7 @@ test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-b
 	$(STEP) frontend-bundle-check    $(NPM) run test:bundle      || failed=1; \
 	$(STEP) backend-unit-test        $(GRADLE) test              || failed=1; \
 	$(STEP) backend-integration-test $(GRADLE) integrationTest   || failed=1; \
+	$(STEP) backend-coverage-all     $(GRADLE) jacocoAllReport jacocoAllCoverageVerification || failed=1; \
 	if [ $$failed -eq 0 ]; then echo "test: PASS"; else echo "test: FAIL (see logs above)"; fi; \
 	exit $$failed
 
