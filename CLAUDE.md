@@ -19,9 +19,21 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 | `make check` | Frontend lint, type check, unit tests, production-bundle check (no dev-auth code); backend compile and every test that needs no database. Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
 | `make test` | Every test: frontend (unit + bundle check), backend non-DB, and DB-backed against a throwaway Testcontainers Postgres. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
+| `make up` | Starts Postgres (compose), the backend jar (`dev` profile: dev login, Anthropic stub) and the Vite dev server (`VITE_AUTH_MODE=dev`) in the background; waits for `/actuator/health` and the UI; seeds if the database has no recipes; prints the URLs. Idempotent. | Yes |
+| `make down` | Stops what `make up` started (UI, backend, Postgres container). Database data is kept. | No |
+| `make status` | Postgres / backend / UI: running and healthy? Exits non-zero unless all are up. | No |
+| `make logs` | Last lines of `.run/backend.log` and `.run/frontend.log` (`LINES=50`, `SERVICE=backend\|frontend\|postgres`). Never follows. | No |
+| `make seed` | Replaces recipes, ingredients, quantities and aliases with `scripts/dev/seed.sql` (one transaction). | Yes |
+| `make reset-db` | Drops the dev schema, re-runs the migrations (starts the backend; stops it again if it wasn't running) and seeds. | Yes |
 
 Output: one PASS/FAIL line per step in the terminal; the full log of each step is in
 `build/logs/<step>.log`. On failure the last 30 lines of the log are printed. Read the log before guessing.
+
+The running stack (`make up`) keeps pid and log files in `.run/` (gitignored; outside `build/` so `./gradlew clean`
+can't orphan processes). UI `http://localhost:5173`, API `http://localhost:8080/api/v1/` with
+`Authorization: Bearer dev-token`. `make up` always points the backend at the compose database, ignoring any `DB_*`
+variables in the shell. To get a throwaway database without touching the dev one, prefix the targets with
+`COMPOSE_PROJECT_NAME=<other-name>`.
 
 `make check` installs frontend dependencies (`npm ci`) when `recipe-ui/package-lock.json` is newer than
 `node_modules`.
@@ -62,7 +74,10 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 - Auth0 config, both gitignored:
   - `application-local.yaml` in the repo root (imported by `application.yaml`): JWT `issuer-uri` and `audiences`.
   - `recipe-ui/.env.local`: `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`.
-- AI import needs `ANTHROPIC_API_KEY`; without it import calls fail. Every call costs money.
+- AI import: `anthropic.mode` (env `ANTHROPIC_MODE`) is `real` by default and needs `ANTHROPIC_API_KEY`; every
+  call costs money. Under the `dev` and `e2e` profiles it defaults to `stub`: recorded fixtures, no key, no cost.
+  `record` calls the real API and writes each response as a fixture to `build/anthropic-recordings/`. `stub` and
+  `record` fail startup outside `dev`/`e2e`.
 - Without Auth0 (dev login bypass, no Auth0 config needed): run the backend with the `dev` profile and the UI with
   `VITE_AUTH_MODE=dev`. The UI then opens straight on the recipe list as "Dev User".
   ```bash
@@ -80,7 +95,7 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 recipes/
 ├── Makefile                       # entry point: help, doctor, check
 ├── scripts/harness/               # step.sh (logging step runner), doctor.sh
-├── scripts/initWithTestData.sql   # manual sample data, not wired in, may be stale
+├── scripts/dev/                   # stack.sh (make up/down/status/logs/seed/reset-db), seed.sql
 ├── src/main/java/com/maxgarfinkel/recipes/
 │   ├── SecurityConfig.java        # every request needs a JWT; stateless; adds UserSyncFilter
 │   ├── UserSyncFilter.java        # creates/updates app_user from the JWT sub + name
@@ -95,6 +110,8 @@ recipes/
 │   └── user/                      # AppUser, synced from Auth0
 ├── src/main/resources/
 │   ├── application.yaml           # env-var driven config; imports ./application-local.yaml
+│   ├── application-{dev,e2e}.yaml # anthropic.mode defaults to stub
+│   ├── dev-fixtures/              # dev/e2e only: fixture recipe pages and Anthropic stub responses (README inside)
 │   ├── db/migration/              # Flyway V1–V9
 │   ├── prompts/                   # LLM prompts (v3 is live; earlier versions kept)
 │   └── schema/                    # JSON schema the LLM output is validated against
@@ -148,12 +165,18 @@ Each feature package follows `Controller → Service → Repository → JPA enti
 - **Photo:** `VisionRecipeExtractor` (vision model).
 - LLM output is validated against `schema/recipe-extraction-schema.json`, then `ImportService` resolves units,
   ingredients and aliases. The result is a `RecipeImportDraft` the user edits before saving. Nothing is saved by import.
-- `AnthropicClient` makes the HTTP calls; models come from `anthropic.llm-model` / `anthropic.vision-model`.
-  Backend tests mock it.
+- `AnthropicClient` is an interface; `AnthropicClientConfig` picks the implementation from `anthropic.mode`:
+  `HttpAnthropicClient` (real), `StubAnthropicClient` (replays `dev-fixtures/anthropic/*.json`, matched by purpose
+  and `inputContains`), `RecordingAnthropicClient` (real + writes fixtures). Callers pass an `AnthropicCall` (purpose +
+  input: page text, ingredient JSON, or image SHA-256) so the stub can pick a fixture. Models come from
+  `anthropic.llm-model` / `anthropic.vision-model`. Backend unit tests mock the interface.
+- Under `dev`/`e2e`, `FixturePages` serves `http://recipes.test/<name>` from `dev-fixtures/pages/<name>.html`, so URL
+  import works offline (`pomodoro`: schema.org path; `flatbread`: LLM path).
 
 ### Auth
 
-- Backend: OAuth2 resource server; every endpoint needs a valid Auth0 JWT (`AUTH0_ISSUER_URI`, `AUTH0_AUDIENCE`).
+- Backend: OAuth2 resource server; every endpoint needs a valid Auth0 JWT (`AUTH0_ISSUER_URI`, `AUTH0_AUDIENCE`),
+  except `GET /actuator/health` (Actuator, status only; Caddy doesn't proxy it in production).
 - Frontend: components use `useAppAuth()` (`auth/AppAuth.ts`), never `useAuth0` directly. `AuthProvider` picks
   `Auth0AuthProvider` or, when built/served with `VITE_AUTH_MODE=dev`, `DevAuthProvider`. `ProtectedRoute` wraps all
   routes; `AuthInterceptor` adds the access token to Axios.
@@ -225,7 +248,8 @@ Add a new `V<n>__<Name>.sql`; never edit an applied migration.
 ### Backend (JUnit 5, AssertJ, Mockito)
 
 - Classes that need Postgres are annotated `@PostgresTest`: `SpringTestBase` subclasses (full `@SpringBootTest`
-  on a random port), `RecipeJPATest`, `RecipesApplicationTests`, `TestDatabaseIsolationTest`. The annotation
+  on a random port), `RecipeJPATest`, `RecipesApplicationTests`, `TestDatabaseIsolationTest`, and the `dev`-profile
+  app tests (`DevAuthIntegrationTest`, `StubImportIntegrationTest`). The annotation
   tags the class `db` (so only `integrationTest` runs it) and points the datasource at `TestDatabase`: one
   Testcontainers Postgres per test JVM, image pinned to the production one (`TestDatabaseImageTest` checks it
   against `compose.prod.yaml`).
@@ -236,6 +260,8 @@ Add a new `V<n>__<Name>.sql`; never edit an applied migration.
   truncates every public table and restarts every sequence, read from the catalog: new tables need no change.
   It keeps `flyway_schema_history` and `unit` (seeded by migrations); add a table to `REFERENCE_TABLES` if a new
   migration seeds data the app needs.
+- `SeedData.apply(jdbc)` loads `scripts/dev/seed.sql`; `SeedDataTest` proves it applies (twice) to a freshly
+  migrated database, so a migration that breaks the seed fails `make test`. Update the seed with the migration.
 - Testcontainers is pinned to 1.21.4 in `build.gradle`: the version Spring Boot 3.3.5 manages can't talk to
   Docker Engine 29+.
 

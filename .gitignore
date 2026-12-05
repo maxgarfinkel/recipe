@@ -42,3 +42,6 @@ recipe-ui/coverage
 ### Local config (secrets) ###
 application-local.yaml
 .env
+
+### Local stack (make up): pid and log files ###
+.run/

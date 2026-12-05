@@ -1,0 +1,23 @@
+{
+  "description": "Extracts http://recipes.test/flatbread (a page with no schema.org data). Hand-written in the Messages API response shape; re-record from the real API with ANTHROPIC_MODE=record.",
+  "purpose": "TEXT_EXTRACTION",
+  "inputContains": "Two-ingredient flatbreads",
+  "response": {
+    "id": "msg_stub_text_flatbread",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-haiku-4-5-20251001",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"name\": \"Two-ingredient flatbreads\", \"servings\": 4, \"method\": \"1. Mix the flour, yoghurt and salt into a soft dough.\\n2. Knead for 1 minute, then split into 4 balls.\\n3. Roll each ball out to about 3 mm thick.\\n4. Cook in a dry, very hot frying pan for 1 to 2 minutes a side, until puffed and charred in spots.\", \"ingredients\": [{\"rawText\": \"250 g self-raising flour\", \"quantity\": 250, \"unitName\": \"g\", \"ingredientName\": \"self-raising flour\"}, {\"rawText\": \"250 g Greek yoghurt\", \"quantity\": 250, \"unitName\": \"g\", \"ingredientName\": \"Greek yoghurt\"}, {\"rawText\": \"1 pinch salt\", \"quantity\": 1, \"unitName\": \"pinch\", \"ingredientName\": \"salt\"}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  }
+}

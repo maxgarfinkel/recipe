@@ -73,6 +73,17 @@ Serves on `http://localhost:5173`. Vite proxies all `/api/*` requests to the bac
 ### Running without Auth0 (dev login bypass)
 
 For local work you can skip Auth0 entirely: no `application-local.yaml` or Auth0 values in `.env.local` needed.
+The quickest way is one command:
+
+```bash
+make up       # Postgres, backend (dev profile) and UI in the background, sample data, prints the URLs
+make status   # what's running
+make logs     # last lines of the backend and UI logs
+make down     # stop it all (the database keeps its data)
+make reset-db # empty the database, re-run the migrations and load the sample data
+```
+
+Or by hand:
 
 ```bash
 SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
@@ -82,6 +93,11 @@ cd recipe-ui && VITE_AUTH_MODE=dev npm run dev
 The UI opens straight on the recipe list as "Dev User". The backend accepts only the fixed token `dev-token` under
 the `dev` (or `e2e`) profile and refuses to start that way against a database that isn't on localhost. A production
 build with `VITE_AUTH_MODE=dev` fails, and `make check` verifies the production bundle contains no dev-auth code.
+
+Under the `dev` profile, recipe import doesn't call Anthropic: it replays recorded responses
+(`src/main/resources/dev-fixtures/`), so it needs no API key and costs nothing. Try importing
+`http://recipes.test/pomodoro` or any photo. Set `ANTHROPIC_MODE=real` (with `ANTHROPIC_API_KEY`) to use the real
+API.
 
 ---
 

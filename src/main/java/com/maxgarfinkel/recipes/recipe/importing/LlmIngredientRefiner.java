@@ -53,7 +53,7 @@ public class LlmIngredientRefiner {
                     "messages", List.of(Map.of("role", "user", "content", prompt))
             );
 
-            String content = anthropicClient.sendMessages(requestBody)
+            String content = anthropicClient.sendMessages(AnthropicCall.ingredientRefinement(ingredientsJson), requestBody)
                     .path("content").path(0).path("text").asText();
             if (content.isBlank()) {
                 log.warn("Ingredient refinement returned empty content from LLM.");

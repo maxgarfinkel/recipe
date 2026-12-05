@@ -60,7 +60,7 @@ public class VisionRecipeExtractor {
         );
 
         try {
-            String content = anthropicClient.sendMessages(requestBody)
+            String content = anthropicClient.sendMessages(AnthropicCall.visionExtraction(imageBytes), requestBody)
                     .path("content").path(0).path("text").asText();
             if (content.isBlank()) {
                 log.warn("Anthropic returned empty content for vision extraction.");

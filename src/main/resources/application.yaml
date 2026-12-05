@@ -17,7 +17,15 @@ spring:
           audiences:
             - ${AUTH0_AUDIENCE:}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health   # /actuator/health: no auth, status only; used by `make up`. Not proxied by Caddy.
+
 anthropic:
+  # real: the Anthropic API (needs api-key). stub / record: dev and e2e profiles only (AnthropicClientConfig).
+  mode: ${ANTHROPIC_MODE:real}
   api-key: ${ANTHROPIC_API_KEY:}
   llm-model: ${ANTHROPIC_LLM_MODEL:claude-haiku-4-5-20251001}
   vision-model: ${ANTHROPIC_VISION_MODEL:claude-sonnet-4-6}

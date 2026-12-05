@@ -1,0 +1,5 @@
+# Loaded with the 'dev' profile (dev login bypass: see devauth/DevAuthConfig).
+anthropic:
+  # Replay recorded fixtures (src/main/resources/dev-fixtures/anthropic/) instead of calling Anthropic.
+  # ANTHROPIC_MODE=real (with ANTHROPIC_API_KEY) opts in to the real API; record also saves the responses.
+  mode: ${ANTHROPIC_MODE:stub}

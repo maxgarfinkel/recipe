@@ -50,13 +50,13 @@ class LlmExtractorTest {
         var result = extractor.extract("<html/>", "https://example.com");
 
         assertThat(result).isEmpty();
-        verify(anthropicClient, never()).sendMessages(any());
+        verify(anthropicClient, never()).sendMessages(any(), any());
     }
 
     @Test
     void successfulApiResponse_populatesDraft() throws Exception {
         String json = "{\"name\":\"Cake\",\"servings\":4,\"method\":\"Mix and bake.\",\"ingredients\":[{\"rawText\":\"2 cups flour\",\"quantity\":2,\"unitName\":\"cup\",\"ingredientName\":\"flour\"}]}";
-        when(anthropicClient.sendMessages(any())).thenReturn(anthropicResponse(json));
+        when(anthropicClient.sendMessages(any(), any())).thenReturn(anthropicResponse(json));
 
         var result = extractor.extract("<html><body>Cake recipe: 2 cups flour, mix and bake.</body></html>", "https://example.com");
 
@@ -73,7 +73,7 @@ class LlmExtractorTest {
 
     @Test
     void apiThrowsAnthropicApiException_returnsEmpty() {
-        when(anthropicClient.sendMessages(any())).thenThrow(new AnthropicApiException("Server error: 500"));
+        when(anthropicClient.sendMessages(any(), any())).thenThrow(new AnthropicApiException("Server error: 500"));
 
         var result = extractor.extract("<html><body>A recipe</body></html>", "https://example.com");
 
@@ -82,7 +82,7 @@ class LlmExtractorTest {
 
     @Test
     void malformedJsonResponse_returnsEmpty() throws Exception {
-        when(anthropicClient.sendMessages(any())).thenReturn(
+        when(anthropicClient.sendMessages(any(), any())).thenReturn(
                 objectMapper.readTree("{\"content\": [{\"type\": \"text\", \"text\": \"{not valid json}\"}]}"));
 
         var result = extractor.extract("<html><body>A recipe</body></html>", "https://example.com");
@@ -93,7 +93,7 @@ class LlmExtractorTest {
     @Test
     void responseWrappedInMarkdownFences_stillParsedCorrectly() throws Exception {
         String fencedContent = "```json\n{\"name\":\"Soup\",\"servings\":2,\"method\":\"Boil.\",\"ingredients\":[]}\n```";
-        when(anthropicClient.sendMessages(any())).thenReturn(anthropicResponse(fencedContent));
+        when(anthropicClient.sendMessages(any(), any())).thenReturn(anthropicResponse(fencedContent));
 
         var result = extractor.extract("<html><body>Soup recipe</body></html>", "https://example.com");
 
@@ -104,7 +104,7 @@ class LlmExtractorTest {
     @Test
     void responseFailsSchemaValidation_returnsEmpty() throws Exception {
         // Valid JSON but missing required "name" and "ingredients" fields
-        when(anthropicClient.sendMessages(any())).thenReturn(
+        when(anthropicClient.sendMessages(any(), any())).thenReturn(
                 objectMapper.readTree("{\"content\": [{\"type\": \"text\", \"text\": \"{\\\"foo\\\": \\\"bar\\\"}\"}]}"));
 
         var result = extractor.extract("<html><body>A recipe</body></html>", "https://example.com");
@@ -113,12 +113,12 @@ class LlmExtractorTest {
     }
 
     @Test
-    void sendMessages_calledWithCorrectModel() throws Exception {
+    void sendMessages_calledWithCorrectModelAndPageText() throws Exception {
         String json = "{\"name\":\"Cake\",\"servings\":1,\"method\":\"Bake.\",\"ingredients\":[]}";
-        when(anthropicClient.sendMessages(any())).thenReturn(anthropicResponse(json));
+        when(anthropicClient.sendMessages(any(), any())).thenReturn(anthropicResponse(json));
 
         extractor.extract("<html><body>Cake</body></html>", "https://example.com");
 
-        verify(anthropicClient).sendMessages(argThat(body -> body.toString().contains("claude-haiku-4-5-20251001")));
+        verify(anthropicClient).sendMessages(argThat(call -> call.purpose() == AnthropicCall.Purpose.TEXT_EXTRACTION && call.input().equals("Cake")), argThat(body -> body.toString().contains("claude-haiku-4-5-20251001")));
     }
 }

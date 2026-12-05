@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pasta al pomodoro</title>
+  <!-- Fixture page: served at http://recipes.test/pomodoro under the dev/e2e profiles. Has schema.org data, so
+       SchemaOrgExtractor reads it; its ingredient lines are refined by the ingredient-refinement-pomodoro fixture. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    "name": "Pasta al pomodoro",
+    "recipeYield": "4",
+    "recipeIngredient": [
+      "400 g spaghetti",
+      "2 x 400 g tins San Marzano tomatoes",
+      "4 garlic cloves, peeled and lightly crushed",
+      "6 tbsp extra virgin olive oil",
+      "1 small bunch of basil",
+      "Salt to taste"
+    ],
+    "recipeInstructions": [
+      {"@type": "HowToStep", "text": "Warm 4 tbsp of the oil with the garlic over a low heat until it sizzles."},
+      {"@type": "HowToStep", "text": "Add the tomatoes, crush them with a spoon and simmer for 35 minutes."},
+      {"@type": "HowToStep", "text": "Stir in the basil and the rest of the oil; season with salt."},
+      {"@type": "HowToStep", "text": "Cook the spaghetti until al dente and toss it through the sauce."}
+    ]
+  }
+  </script>
+</head>
+<body>
+  <h1>Pasta al pomodoro</h1>
+  <p>A fixture page for local development.</p>
+</body>
+</html>

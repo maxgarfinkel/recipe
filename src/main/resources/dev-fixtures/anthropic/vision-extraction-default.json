@@ -1,0 +1,22 @@
+{
+  "description": "Default for any photo. Hand-written in the Messages API response shape; re-record from the real API with ANTHROPIC_MODE=record.",
+  "purpose": "VISION_EXTRACTION",
+  "response": {
+    "id": "msg_stub_vision_default",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-4-6",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"name\": \"Shakshuka\", \"servings\": 2, \"method\": \"1. Fry the onion in the oil over a medium heat for 8 minutes, until soft.\\n2. Add the garlic and cumin and cook for 1 minute.\\n3. Add the tomatoes and simmer for 10 minutes, until thick.\\n4. Make 4 wells, crack an egg into each, cover and cook for 6 to 8 minutes, until the whites are set.\", \"ingredients\": [{\"rawText\": \"2 tbsp olive oil\", \"quantity\": 2, \"unitName\": \"tbsp\", \"ingredientName\": \"olive oil\"}, {\"rawText\": \"1 onion, sliced\", \"quantity\": 1, \"unitName\": \"unit\", \"ingredientName\": \"onion\"}, {\"rawText\": \"2 garlic cloves, crushed\", \"quantity\": 2, \"unitName\": \"unit\", \"ingredientName\": \"garlic clove\"}, {\"rawText\": \"1 tsp ground cumin\", \"quantity\": 1, \"unitName\": \"tsp\", \"ingredientName\": \"ground cumin\"}, {\"rawText\": \"400 g tinned tomatoes\", \"quantity\": 400, \"unitName\": \"g\", \"ingredientName\": \"tinned tomatoes\"}, {\"rawText\": \"4 eggs\", \"quantity\": 4, \"unitName\": \"unit\", \"ingredientName\": \"egg\"}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  }
+}

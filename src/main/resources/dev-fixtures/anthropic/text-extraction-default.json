@@ -1,0 +1,22 @@
+{
+  "description": "Default for any other page sent to the LLM extractor. Hand-written in the Messages API response shape; re-record from the real API with ANTHROPIC_MODE=record.",
+  "purpose": "TEXT_EXTRACTION",
+  "response": {
+    "id": "msg_stub_text_default",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-haiku-4-5-20251001",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"name\": \"Lemon drizzle cake\", \"servings\": 10, \"method\": \"1. Heat the oven to 180C (160C fan). Line a 900 g loaf tin.\\n2. Beat the butter and sugar until pale, then beat in the eggs one at a time.\\n3. Fold in the flour and the lemon zest, then spoon into the tin.\\n4. Bake for 45 to 50 minutes, until a skewer comes out clean.\\n5. Mix the lemon juice with the icing sugar and pour over the warm cake.\", \"ingredients\": [{\"rawText\": \"225 g unsalted butter, softened\", \"quantity\": 225, \"unitName\": \"g\", \"ingredientName\": \"unsalted butter\"}, {\"rawText\": \"225 g caster sugar\", \"quantity\": 225, \"unitName\": \"g\", \"ingredientName\": \"caster sugar\"}, {\"rawText\": \"4 eggs\", \"quantity\": 4, \"unitName\": \"unit\", \"ingredientName\": \"egg\"}, {\"rawText\": \"225 g self-raising flour\", \"quantity\": 225, \"unitName\": \"g\", \"ingredientName\": \"self-raising flour\"}, {\"rawText\": \"1 lemon, zested and juiced\", \"quantity\": 1, \"unitName\": \"unit\", \"ingredientName\": \"lemon\"}, {\"rawText\": \"85 g icing sugar\", \"quantity\": 85, \"unitName\": \"g\", \"ingredientName\": \"icing sugar\"}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  }
+}

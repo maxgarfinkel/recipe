@@ -1,4 +1,4 @@
-# Single entry point for building, checking and (later) running the app.
+# Single entry point for building, checking and running the app.
 # Full logs: build/logs/<step>.log. Terminal output is a one-line result per step.
 # Run `make` or `make help` for the list of targets.
 
@@ -6,11 +6,12 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 STEP   := scripts/harness/step.sh
+STACK  := scripts/dev/stack.sh
 GRADLE := ./gradlew --console=plain
 NPM    := npm --prefix recipe-ui
 UI_DEPS := recipe-ui/node_modules/.package-lock.json
 
-.PHONY: help doctor check check-frontend check-backend test require-docker
+.PHONY: help doctor check check-frontend check-backend test require-docker up down status logs seed reset-db
 
 help: ## List targets
 	@echo "Usage: make <target>"
@@ -51,6 +52,24 @@ test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-b
 	$(STEP) backend-integration-test $(GRADLE) integrationTest   || failed=1; \
 	if [ $$failed -eq 0 ]; then echo "test: PASS"; else echo "test: FAIL (see logs above)"; fi; \
 	exit $$failed
+
+up: $(UI_DEPS) ## Start Postgres, backend (dev profile, Anthropic stub) and UI in the background; seed if empty; print URLs
+	@$(STACK) up
+
+down: ## Stop the UI, backend and Postgres started by `make up` (database data is kept)
+	@$(STACK) down
+
+status: ## Show whether Postgres, backend and UI are running and healthy
+	@$(STACK) status
+
+logs: ## Last lines of the backend and UI logs (LINES=50, SERVICE=backend|frontend|postgres)
+	@$(STACK) logs
+
+seed: ## Replace the dev database's recipes and ingredients with the deterministic seed data
+	@$(STACK) seed
+
+reset-db: ## Drop the dev database schema, re-run the migrations and seed
+	@$(STACK) reset-db
 
 require-docker:
 	@docker info >/dev/null 2>&1 || { \

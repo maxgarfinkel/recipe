@@ -49,7 +49,7 @@ public class LlmExtractor implements RecipeExtractor {
                     "max_tokens", 2048,
                     "messages", List.of(Map.of("role", "user", "content", promptBuilder.buildTextPrompt(promptTemplate, text)))
             );
-            String content = anthropicClient.sendMessages(requestBody)
+            String content = anthropicClient.sendMessages(AnthropicCall.textExtraction(text), requestBody)
                     .path("content").path(0).path("text").asText();
             return Optional.of(parser.parse(content, sourceUrl, "LLM"));
         } catch (RecipeSchemaValidationException e) {

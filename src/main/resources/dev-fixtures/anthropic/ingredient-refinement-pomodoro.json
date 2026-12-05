@@ -1,0 +1,23 @@
+{
+  "description": "Refines the ingredient lines of http://recipes.test/pomodoro. Hand-written in the Messages API response shape; re-record from the real API with ANTHROPIC_MODE=record.",
+  "purpose": "INGREDIENT_REFINEMENT",
+  "inputContains": "San Marzano",
+  "response": {
+    "id": "msg_stub_refine_pomodoro",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-haiku-4-5-20251001",
+    "content": [
+      {
+        "type": "text",
+        "text": "[{\"rawText\": \"400 g spaghetti\", \"quantity\": 400, \"unitName\": \"g\", \"ingredientName\": \"spaghetti\"}, {\"rawText\": \"2 x 400 g tins San Marzano tomatoes\", \"quantity\": 800, \"unitName\": \"g\", \"ingredientName\": \"tinned tomatoes\"}, {\"rawText\": \"4 garlic cloves, peeled and lightly crushed\", \"quantity\": 4, \"unitName\": \"unit\", \"ingredientName\": \"garlic clove\"}, {\"rawText\": \"6 tbsp extra virgin olive oil\", \"quantity\": 6, \"unitName\": \"tbsp\", \"ingredientName\": \"olive oil\"}, {\"rawText\": \"1 small bunch of basil\", \"quantity\": 1, \"unitName\": \"bunch\", \"ingredientName\": \"basil\"}, {\"rawText\": \"Salt to taste\", \"quantity\": null, \"unitName\": null, \"ingredientName\": \"salt\"}]"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  }
+}
