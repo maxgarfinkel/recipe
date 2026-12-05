@@ -38,6 +38,13 @@ else
   warn "recipe-ui/node_modules missing (make check will run npm ci)"
 fi
 
+# jq: the Claude Code hooks (.claude/hooks/) read their input with it
+if command -v jq >/dev/null 2>&1; then
+  ok "jq $(jq --version | sed 's/^jq-//')"
+else
+  warn "jq not found: the Claude Code hooks in .claude/hooks/ need it (macOS 15+ ships it; else brew install jq)"
+fi
+
 # Docker daemon
 if ! command -v docker >/dev/null 2>&1; then
   warn "docker not installed: make test and the app need it (make check is unaffected)"

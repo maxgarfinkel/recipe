@@ -2,9 +2,94 @@
   "enabledMcpjsonServers": ["playwright"],
   "permissions": {
     "allow": [
-      "Bash(make)", "Bash(make help)", "Bash(make doctor)",
-      "Bash(make check)", "Bash(make check-frontend)", "Bash(make check-backend)",
-      "Bash(make test)", "Bash(make e2e)"
+      "Edit(/src/**)",
+      "Edit(/recipe-ui/**)",
+      "Edit(/e2e/**)",
+      "Edit(/scripts/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/README.md)",
+      "Edit(/openapi.json)",
+      "Edit(/build.gradle)",
+      "Edit(/gradle.lockfile)",
+      "Bash(make)",
+      "Bash(make help)",
+      "Bash(make doctor)",
+      "Bash(make hooks)",
+      "Bash(make check:*)",
+      "Bash(make check-frontend:*)",
+      "Bash(make check-backend:*)",
+      "Bash(make test:*)",
+      "Bash(make e2e:*)",
+      "Bash(make format:*)",
+      "Bash(make api:*)",
+      "Bash(make lock:*)",
+      "Bash(make audit:*)",
+      "Bash(make java-warnings:*)",
+      "Bash(make up:*)",
+      "Bash(make down:*)",
+      "Bash(make status:*)",
+      "Bash(make logs:*)",
+      "Bash(make seed:*)",
+      "Bash(./gradlew:*)",
+      "Bash(npm --prefix recipe-ui run:*)",
+      "Bash(npm --prefix recipe-ui test:*)",
+      "Bash(npm run:*)",
+      "Bash(npm test:*)",
+      "Bash(npx vitest run:*)",
+      "Bash(npx eslint:*)",
+      "Bash(npx prettier:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx playwright:*)",
+      "Bash(npx --prefix e2e playwright:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git ls-files:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout -b:*)",
+      "Bash(git restore:*)",
+      "mcp__playwright"
+    ],
+    "ask": [
+      "Edit(/.claude/**)",
+      "Edit(/lefthook.yml)",
+      "Edit(/.gitleaks.toml)",
+      "Edit(/deploy.sh)",
+      "Edit(/recipe-ui/eslint-suppressions.json)",
+      "Edit(/recipe-ui/knip-baseline.json)",
+      "Edit(/recipe-ui/package.json)",
+      "Edit(/recipe-ui/package-lock.json)",
+      "Edit(/e2e/package.json)",
+      "Edit(/e2e/package-lock.json)",
+      "Bash(git push:*)",
+      "Bash(make reset-db:*)"
+    ],
+    "deny": [
+      "Read(/.env)",
+      "Edit(/.env)",
+      "Bash(./deploy.sh:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git * --no-verify*)",
+      "Bash(LEFTHOOK=0 *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-file.sh", "timeout": 60 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-checks.sh", "timeout": 600 }]
+      }
     ]
   }
 }

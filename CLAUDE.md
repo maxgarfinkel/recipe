@@ -15,7 +15,7 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 
 | Command | What it does | Needs Docker |
 |---|---|---|
-| `make doctor` | Checks Java 21, Node (^20.19, ^22.12 or >=24), npm, `node_modules`, Docker daemon, git hooks. Docker down and missing hooks are warnings only. | No |
+| `make doctor` | Checks Java 21, Node (^20.19, ^22.12 or >=24), npm, `node_modules`, jq (Claude Code hooks), Docker daemon, git hooks. jq, Docker and hooks are warnings only. | No |
 | `make hooks` | Installs the git hooks (`lefthook.yml`, see Git hooks) and the pinned tools they use (lefthook, gitleaks, osv-scanner) into `.tools/`. Once per clone; again after a tool version change. | No |
 | `make check` | Frontend format check (Prettier), lint (type-aware ESLint), type check, unit tests and their coverage minimum, knip (unused files, exports, dependencies), production-bundle check (no dev-auth code), dependency rules (dependency-cruiser), generated API types up to date; backend format check (Spotless), compile with `-Xlint:all`, Error Prone and NullAway as errors, every test that needs no database (the API contract test included), its coverage minimum, and the ArchUnit rules. Prints the baselined count per rule (ESLint, knip, ArchUnit). Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
@@ -58,8 +58,31 @@ variables in the shell. To get a throwaway database without touching the dev one
    UI calls); fix until green. Show the output.
    Commits and pushes run the git hooks (see Git hooks): never skip them (`--no-verify`, `LEFTHOOK=0`) to get past
    a failure; fix it.
-5. For a UI change, look at it: `make up`, then the Playwright MCP (below) to open the page and take a screenshot.
+5. For a UI change, look at it: the `verify-ui` skill (`make up`, then the Playwright MCP to walk the flow and take a
+   screenshot).
 6. If you added a command or convention, update this file.
+
+The Claude Code hooks (see Claude Code harness) format each file as you edit it and run `make check-frontend` /
+`make check-backend` when you finish a turn with unchecked changes. They are a safety net, not a substitute for
+steps 2–4.
+
+### Definition of done
+
+A change is done when all of these hold, and the final message shows the evidence (the PASS lines, the screenshot
+path):
+
+- It does what was asked, and only that; anything else found is reported, not fixed in passing.
+- New or changed behaviour has tests at the lowest level that can show it (unit, `@WebMvcTest`, `@PostgresTest`,
+  Playwright), and coverage minimums still pass.
+- `make check` and `make test` pass; `make e2e` too when the UI, routing, proxy, auth or an API the UI calls changed.
+- A UI change was looked at in the browser (`verify-ui`).
+- Generated files are current: `make api` after a controller or DTO change, `make lock` after a backend dependency
+  change; both committed with the change.
+- A schema change follows `new-migration` (entity, seed, cleaner, docs move with it).
+- No baseline grew (ESLint suppressions, knip baseline, ArchUnit store, `build.gradle` baseline lists), no check or
+  hook was skipped, no coverage minimum lowered.
+- CLAUDE.md (and README.md for human-facing setup) describes any new command, convention or file.
+- Committed on a branch other than `main`, with the hooks run. Not pushed or deployed unless asked.
 
 ### Git hooks (`lefthook.yml`)
 
@@ -92,7 +115,31 @@ stack on the VPS. It deploys whatever the VPS's checkout pulls; it doesn't check
 in `e2e/package-lock.json`, headless Chromium, in-memory profile). Start the app with `make up`, then use its tools
 (`browser_navigate` to `http://localhost:5173`, `browser_snapshot`, `browser_click`, `browser_take_screenshot`, …):
 the UI opens signed in as Dev User. Screenshots and page snapshots are written to `build/playwright-mcp/`. The first
-start installs `e2e/` dependencies and Chromium if they're missing.
+start installs `e2e/` dependencies and Chromium if they're missing. The `verify-ui` skill is the checklist for using it.
+
+### Claude Code harness (`.claude/`)
+
+- `settings.json` (committed; `.claude/settings.local.json` is personal and gitignored):
+  - Permissions: everything the verify loop needs runs without a prompt: the `make` targets (except
+    `reset-db`), `./gradlew`, the frontend's npm/npx tools, Playwright, read-only git plus `add`, `commit`, `switch`,
+    `checkout -b`, `restore`, the Playwright MCP, and edits to the source, scripts and docs. Asks first: edits to
+    `.claude/`, the git hooks, the gitleaks allowlist, `deploy.sh`, the ESLint/knip baselines and the package
+    manifests and lockfiles; `git push`; `make reset-db`. Denied: reading or editing `.env` (production secrets),
+    `./deploy.sh`, force pushes, skipping hooks (`--no-verify`, `LEFTHOOK=0`). Add a rule when a routine,
+    safe command prompts; keep anything outward-facing or destructive out of `allow`.
+  - Enables the `playwright` server from `.mcp.json`.
+- Hooks (`.claude/hooks/`, need `jq`):
+  - `format-file.sh` (after Edit/Write): Prettier on a `recipe-ui/` file, Spotless (`spotlessApply
+    -PspotlessIdeHook=<file>`, ~1 s) on a `src/**/*.java` file. Never blocks.
+  - `stop-checks.sh` (when Claude ends a turn): runs `make check-frontend` if `recipe-ui/` or `openapi.json` has
+    uncommitted changes, `make check-backend` if `src/`, the Gradle files, `lombok.config` or `openapi.json` do
+    (~10–40 s). On failure it blocks the stop and hands back the FAIL lines with their log tails. It fingerprints
+    each side's diff (untracked files included, so Bash edits count) in `build/claude-hooks/` and doesn't rerun a
+    fingerprint it has seen: no cost when nothing changed, and no loop when a failure is left as is (the user gets a
+    warning). Off for a session: `CLAUDE_STOP_CHECKS=0`.
+- Skills (`.claude/skills/`): `verify-ui` (start the stack, walk the changed flow in the Playwright MCP as Dev User,
+  check the console, screenshot) and `new-migration` (Flyway migration plus entity, seed, `DatabaseCleaner`, docs,
+  `make test`).
 
 ### Lower-level commands
 
@@ -205,6 +252,7 @@ recipes/
 │   ├── Unit/                      # immutable unit classes with conversion
 │   └── testUtils/                 # deferred() promise helper, Vitest setup
 ├── .mcp.json                      # Playwright MCP server for interactive browser checks
+├── .claude/                       # Claude Code: settings.json (permissions, hooks), hooks/, skills/ (see Claude Code harness)
 ├── compose.yaml                   # local Postgres
 ├── compose.prod.yaml, Dockerfile, recipe-ui/Dockerfile, Caddyfile, deploy.sh   # production
 └── README.md                      # human setup and production deployment guide
@@ -462,6 +510,7 @@ the migration together. Column types Hibernate would guess wrong are declared on
 | `recipe-ui/vite.config.ts` | React + Tailwind plugins, `/api` proxy (target `API_PROXY_TARGET`, default `:8080`; also used by `vite preview`), Vitest config with coverage minimums |
 | `e2e/playwright.config.ts` | Playwright: base URL `E2E_BASE_URL` (default `:14173`), 1 worker, traces/screenshots on failure into `build/e2e/` |
 | `.mcp.json` | Playwright MCP server for Claude Code |
+| `.claude/settings.json` | Claude Code permissions and hooks (format on edit, checks on stop); see Claude Code harness |
 | `recipe-ui/eslint.config.js` | ESLint: typescript-eslint strictTypeChecked, React Hooks, React Refresh, jsx-a11y, Testing Library, Vitest; ignores `dist/`, `coverage/` |
 | `recipe-ui/eslint-suppressions.json` / `recipe-ui/knip-baseline.json` | Baselined ESLint hits (V1) / knip findings (V2) |
 | `recipe-ui/knip.json` | knip config: ignores `src/generated/` (unused until V2) |

@@ -48,3 +48,6 @@ application-local.yaml
 
 ### Pinned tools (scripts/harness/tools.sh) ###
 .tools/
+
+### Claude Code: personal settings ###
+.claude/settings.local.json
