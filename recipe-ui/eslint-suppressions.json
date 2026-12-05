@@ -1,0 +1,7 @@
+{
+  "src/testUtils/deferred.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  }
+}

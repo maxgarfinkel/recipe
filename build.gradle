@@ -52,3 +52,15 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// Tests that need no database. Classes needing Postgres are tagged @Tag("db").
+// `make check` runs this; `./gradlew test` still runs everything.
+tasks.register('unitTest', Test) {
+    description = 'Runs backend tests that need no database (excludes @Tag("db")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        excludeTags 'db'
+    }
+}

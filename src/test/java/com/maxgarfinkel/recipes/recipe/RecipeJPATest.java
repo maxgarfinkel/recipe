@@ -5,6 +5,7 @@ import com.maxgarfinkel.recipes.ingredient.IngredientRepository;
 import com.maxgarfinkel.recipes.unit.Unit;
 import com.maxgarfinkel.recipes.unit.UnitRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static java.util.Collections.emptyList;
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("db")
 @DataJpaTest()
 @AutoConfigureTestDatabase(replace= AutoConfigureTestDatabase.Replace.NONE)
 class RecipeJPATest {

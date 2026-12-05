@@ -1,204 +1,241 @@
-# Recipes Project
+# Recipes
 
-A full-stack recipe management application.
+Full-stack recipe manager with AI-assisted import from URLs and photos.
 
-- **Backend:** Spring Boot 3.3.5 (Java 21), PostgreSQL, Flyway migrations, Gradle
-- **Frontend:** React 19 + TypeScript, Vite, Tailwind CSS 4, Vitest, Axios
-- **Database:** PostgreSQL (Docker Compose)
+- **Backend:** Spring Boot 3.3.5, Java 21, Gradle, PostgreSQL 16, Flyway, Spring Security (Auth0 JWT resource server)
+- **Frontend:** React 19, TypeScript (strict), Vite 7, Tailwind CSS 4, Vitest, Axios, Auth0 React SDK
+- **AI import:** Anthropic Messages API (Haiku for text extraction, Sonnet for vision)
+- **Production:** Docker Compose: Caddy (TLS + static SPA) → Spring Boot → Postgres
 
 ---
 
-## Project Structure
+## Commands: start here
+
+`make` is the single entry point. Run `make help` for the current list.
+
+| Command | What it does | Needs Docker |
+|---|---|---|
+| `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon. Docker down is a warning only. | No |
+| `make check` | Frontend lint, type check, unit tests; backend compile and every test that needs no database. Runs all steps, then fails if any failed. | No |
+| `make check-frontend` / `make check-backend` | One side of `make check`. | No |
+
+Output: one PASS/FAIL line per step in the terminal; the full log of each step is in
+`build/logs/<step>.log`. On failure the last 30 lines of the log are printed. Read the log before guessing.
+
+`make check` installs frontend dependencies (`npm ci`) when `recipe-ui/package-lock.json` is newer than
+`node_modules`.
+
+### Verify loop
+
+1. `make doctor` once per session.
+2. `make check` before changing anything, to confirm a green start.
+3. Make the change, with tests.
+4. `make check` again; fix until green. Show the output.
+5. If you added a command or convention, update this file.
+
+### Lower-level commands
+
+Use these only when `make` has no target for what you need.
+
+```bash
+./gradlew unitTest                 # backend tests without a database (what make check runs)
+./gradlew test                     # ALL backend tests: needs Postgres on localhost:5432 (see warning below)
+./gradlew bootRun                  # backend on :8080; Spring Boot Docker Compose support starts compose.yaml
+cd recipe-ui && npm run dev        # frontend on :5173, proxies /api/* to :8080
+cd recipe-ui && npm test           # Vitest, single run
+cd recipe-ui && npm run test:watch # Vitest, watch mode: never run this unattended, it doesn't exit
+cd recipe-ui && npm run lint       # ESLint
+cd recipe-ui && npm run typecheck  # tsc -b
+cd recipe-ui && npm run build      # type check + production bundle
+```
+
+**Warning:** DB-backed tests use the dev database (`localhost:5432/mydatabase`) and truncate every table before
+each test. Running `./gradlew test` wipes local dev data. Don't run it against a database holding data you
+want to keep.
+
+---
+
+## Local setup
+
+- Java 21, Node 20.19+ / 22.12+, Docker.
+- Postgres: `docker compose up` (`compose.yaml`; `localhost:5432`, db `mydatabase`, user `myuser`, password `secret`).
+  `./gradlew bootRun` also starts it via Spring Boot Docker Compose support.
+- Auth0 config, both gitignored:
+  - `application-local.yaml` in the repo root (imported by `application.yaml`): JWT `issuer-uri` and `audiences`.
+  - `recipe-ui/.env.local`: `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`.
+- AI import needs `ANTHROPIC_API_KEY`; without it import calls fail. Every call costs money.
+- The UI always redirects to Auth0 login. There is no local login bypass yet.
+
+---
+
+## Project structure
 
 ```
 recipes/
-├── src/                     # Java backend
-│   ├── main/java/com/maxgarfinkel/recipes/
-│   │   ├── RecipesApplication.java     # Spring Boot entry point
-│   │   ├── LocalCorsConfig.java        # CORS config (local profile only)
-│   │   ├── ControllerAdvice.java       # Global exception handling
-│   │   ├── ItemNotFound.java           # Custom 404 exception
-│   │   ├── recipe/                     # Recipe domain (Controller/Service/Repository/Entity/DTO)
-│   │   ├── ingredient/                 # Ingredient domain
-│   │   └── unit/                       # Unit of measurement domain
-│   ├── test/java/com/maxgarfinkel/recipes/
-│   │   ├── SpringTestBase.java         # Base class for integration tests
-│   │   ├── recipe/                     # Recipe integration + JPA tests
-│   │   ├── ingredient/                 # Ingredient integration + WebMVC tests
-│   │   └── unit/                       # Unit integration tests
-│   └── main/resources/
-│       ├── application.yaml            # Spring datasource config
-│       └── db/migration/               # Flyway SQL migrations (V1–V3)
-├── recipe-ui/               # React/TypeScript frontend
-│   └── src/
-│       ├── recipe/          # Recipe pages and components
-│       ├── Ingredient/      # Ingredient search and management
-│       ├── Unit/            # Unit classes (immutable)
-│       ├── ingredientQuantity/
-│       ├── testUtils/       # Shared test utilities (deferred promise helper)
-│       ├── Types.ts         # Shared TypeScript interfaces
-│       ├── apiHooks.ts      # React hooks for all API calls
-│       ├── Header.tsx       # Navigation header
-│       └── main.tsx         # App entry point + React Router routes
-├── compose.yaml             # Docker Compose (PostgreSQL)
-├── build.gradle             # Gradle build config
-└── CLAUDE.md                # This file
-```
-
----
-
-## Running the Application
-
-### Prerequisites
-- Java 21
-- Node.js / npm
-- Docker (for PostgreSQL)
-
-### Start the database
-```bash
-docker compose up
-```
-
-PostgreSQL runs on `localhost:5432`, database `mydatabase`, user `myuser`, password `secret`.
-
-### Start the backend
-```bash
-./gradlew bootRun
-```
-
-Backend serves on `http://localhost:8080`.
-
-### Start the frontend
-```bash
-cd recipe-ui
-npm run dev
-```
-
-Frontend runs on `http://localhost:5173`. Vite proxies `/api/*` to `http://localhost:8080`.
-
----
-
-## Build & Test
-
-### Backend
-```bash
-./gradlew build       # Compile and produce JAR
-./gradlew test        # Run JUnit tests
-```
-
-### Frontend
-```bash
-cd recipe-ui
-npm run build         # TypeScript compile + Vite production build
-npm run test          # Run Vitest
-npm run lint          # ESLint
-npm run preview       # Preview production build
+├── Makefile                       # entry point: help, doctor, check
+├── scripts/harness/               # step.sh (logging step runner), doctor.sh
+├── scripts/initWithTestData.sql   # manual sample data, not wired in, may be stale
+├── src/main/java/com/maxgarfinkel/recipes/
+│   ├── SecurityConfig.java        # every request needs a JWT; stateless; adds UserSyncFilter
+│   ├── UserSyncFilter.java        # creates/updates app_user from the JWT sub + name
+│   ├── ControllerAdvice.java      # global exception → HTTP mapping (ItemNotFound → 404)
+│   ├── LocalCorsConfig.java       # permissive CORS, only under the `local` profile
+│   ├── PageResponse.java          # paged response wrapper
+│   ├── recipe/                    # recipes and their ingredient quantities
+│   │   └── importing/             # URL/photo import pipeline (see below)
+│   ├── ingredient/                # ingredients and ingredient aliases
+│   ├── unit/                      # units of measurement (read-only)
+│   └── user/                      # AppUser, synced from Auth0
+├── src/main/resources/
+│   ├── application.yaml           # env-var driven config; imports ./application-local.yaml
+│   ├── db/migration/              # Flyway V1–V9
+│   ├── prompts/                   # LLM prompts (v3 is live; earlier versions kept)
+│   └── schema/                    # JSON schema the LLM output is validated against
+├── src/test/java/...              # JUnit 5; DB-backed classes are @Tag("db")
+├── recipe-ui/src/
+│   ├── main.tsx                   # entry point + routes
+│   ├── api.ts                     # Axios instance (baseURL from VITE_API_BASE)
+│   ├── apiHooks.ts                # React hooks for every API call
+│   ├── Types.ts                   # hand-written copies of the backend DTOs
+│   ├── auth/                      # ProtectedRoute (forces Auth0 login), AuthInterceptor (adds bearer token)
+│   ├── context/ToastContext.tsx   # toast notifications
+│   ├── hooks/useAsync.ts
+│   ├── recipe/                    # list, detail, editor pages
+│   │   └── importing/             # import page and preview form
+│   ├── Ingredient/                # ingredient search, selector, manage page
+│   ├── Unit/                      # immutable unit classes with conversion
+│   └── testUtils/                 # deferred() promise helper, Vitest setup
+├── compose.yaml                   # local Postgres
+├── compose.prod.yaml, Dockerfile, recipe-ui/Dockerfile, Caddyfile, deploy.sh   # production
+└── README.md                      # human setup and production deployment guide
 ```
 
 ---
 
 ## Architecture
 
-### Backend: Layered Architecture
+### Backend: feature packages, layered
 
-Each domain (recipe, ingredient, unit) follows the same pattern:
+Each feature package follows `Controller → Service → Repository → JPA entity`, with DTOs at the API boundary.
 
-```
-Controller → Service → Repository → JPA Entity
-                              ↕
-                             DTO
-```
+- **Controller:** maps HTTP requests to service calls. HTTP details don't leak below this layer.
+- **Service:** application logic; delegates persistence to repositories.
+- **JPA entity:** both domain object and persistence entity.
+- **DTO:** the API contract; keeps entities (and their cycles) out of JSON.
+- Lombok (`@RequiredArgsConstructor`, `@Getter`, `@Setter`) for boilerplate.
 
-Key architectural principles:
-- **Controller:** Handles incoming HTTP requests and maps them to service calls. We layer must not leak HTTP details.
-- **Service:** Orchestrates application logic and delegates persistence to repository.
-- **JPA Entity:** Act both as domain object and persistence entity.
-- **Repository:** Handles database access.
+### Data model
 
-- DTOs separate the API contract from JPA entities (avoids circular serialization).
-- `@Profile("local")` on `LocalCorsConfig` means CORS is only relaxed in local dev.
-- Global exception handling in `ControllerAdvice`; `ItemNotFound` maps to HTTP 404.
-- Lombok (`@RequiredArgsConstructor`, `@Getter`, `@Setter`) reduces boilerplate.
+- `Recipe` 1→N `IngredientQuantity`; each quantity has its own `Unit` (V6 moved unit from ingredient to quantity).
+- `IngredientQuantity` N→1 `Ingredient`.
+- `Ingredient` has a `defaultUnit` (a suggestion only). Names are unique, case-insensitive and trimmed (V9).
+- `IngredientAlias`: raw ingredient text from an import → ingredient + unit, so later imports resolve it automatically.
+- `Unit` optionally references a base unit with a conversion factor.
+- `AppUser`: one row per Auth0 `sub`. Recipes aren't owned by a user.
 
-**Data model relationships:**
-- `Recipe` 1→N `IngredientQuantity` (join entity)
-- `IngredientQuantity` N→1 `Ingredient`
-- `Ingredient` N→1 `Unit`
-- `Unit` has optional self-reference (base unit + conversion factor)
+### Recipe import pipeline (`recipe/importing/`)
 
-### Frontend: Feature-Based Structure
+- **URL:** `UrlFetcher` → `CompositeRecipeExtractor` tries `SchemaOrgExtractor` (schema.org JSON-LD; ingredient
+  lines refined by `LlmIngredientRefiner`), then `LlmExtractor` (whole page to the LLM).
+- **Photo:** `VisionRecipeExtractor` (vision model).
+- LLM output is validated against `schema/recipe-extraction-schema.json`, then `ImportService` resolves units,
+  ingredients and aliases. The result is a `RecipeImportDraft` the user edits before saving. Nothing is saved by import.
+- `AnthropicClient` makes the HTTP calls; models come from `anthropic.llm-model` / `anthropic.vision-model`.
+  Backend tests mock it.
 
-- **Routing** (in `main.tsx`):
-  - `/` → `RecipeMenu` (recipe list)
-  - `/recipe/:id` → `RecipePage` (recipe detail)
-  - `/new-recipe` → `RecipeEditorPage` (create only currently)
-  - `/manage-ingredients` → placeholder (not yet implemented)
+### Auth
 
-- **API hooks** (`apiHooks.ts`): Each hook returns `{ data, loading, error, <callback> }`.
-  Hooks use `useCallback` for memoized handlers. Named `useFetch*` / `useSave*`.
-
-- **Unit classes** (`Unit/`): Immutable (`Object.freeze()`). Represent units of measurement with conversion support.
-
-- **Styling**: Tailwind CSS 4 with custom theme (dark/mid/white palette, Roboto + Slabo fonts).
-  Global styles in `index.css`. Some component-scoped CSS files also exist.
-
-- **Markdown editor**: `@mdxeditor/editor` used for recipe method (instructions) field.
-
----
-
-## API Endpoints
-
-All endpoints are prefixed `/api/v1/`.
-
-| Resource | Endpoints |
-|----------|-----------|
-| Recipes | `GET /api/v1/recipe/`, `GET /api/v1/recipe/{id}`, `POST /api/v1/recipe/`, `PUT /api/v1/recipe/{id}`, `DELETE /api/v1/recipe/{id}` |
-| Ingredients | `GET /api/v1/ingredient/`, `POST /api/v1/ingredient/`, `PUT /api/v1/ingredient/{id}`, `DELETE /api/v1/ingredient/{id}` |
-| Units | `GET /api/v1/unit/` |
-
----
-
-## Database Migrations (Flyway)
-
-| Migration | Description |
-|-----------|-------------|
-| `V1__Ingredient.sql` | Creates `unit` table (19 predefined units: g, kg, oz, ml, tbsp, etc.) and `ingredient` table |
-| `V2__Recipe.sql` | Creates `recipe` and `ingredient_quantity` tables |
-| `V3__Recipe_servings.sql` | Adds `servings` column to `recipe` |
-
----
-
-## Testing Approach
-
-### Backend
-- JUnit 5 + AssertJ
-- `SpringTestBase` base class for integration tests (sets up Spring context)
-- Mix of full integration tests and `@WebMvcTest` controller-level tests
-- integreation tests use live PostgreSQL instance via docker-compose
+- Backend: OAuth2 resource server; every endpoint needs a valid Auth0 JWT (`AUTH0_ISSUER_URI`, `AUTH0_AUDIENCE`).
+- Frontend: `Auth0Provider` + `ProtectedRoute` around all routes; `AuthInterceptor` adds the access token to Axios.
+- Tests: `TestConfig` replaces the `JwtDecoder` with one that accepts any token as `test-user`.
 
 ### Frontend
-- Vitest with jsdom environment
-- React Testing Library
-- Axios is mocked for API hook tests
-- `testUtils/` contains a `deferred()` helper to create controllable promises, used to test loading/error states
+
+- Routes (`main.tsx`), all behind Auth0 login:
+
+  | Path | Page |
+  |---|---|
+  | `/` | `RecipeMenu`: recipe list |
+  | `/recipe/:id` | `RecipePage`: recipe detail |
+  | `/new-recipe` | `RecipeEditorPage`: create |
+  | `/recipe/:id/edit` | `RecipeEditorPage`: edit |
+  | `/import-recipe` | `ImportRecipePage`: import from URL or photo |
+  | `/manage-ingredients` | `ManageIngredientsPage`: paged ingredient list; edit name and default unit; view and delete aliases |
+
+- API hooks (`apiHooks.ts`) return `{ data, loading, error, <callback> }`, named `useFetch*` / `useSave*`, with
+  `useCallback` handlers.
+- `Unit/` classes are immutable (`Object.freeze()`).
+- Styling: Tailwind 4 with a custom theme (dark/mid/white palette, Roboto + Slabo). Global styles in `index.css`;
+  some component CSS files.
+- Recipe method is edited with `@mdxeditor/editor` and rendered with `react-markdown`.
 
 ---
 
-## Key Configuration Files
+## API
+
+All endpoints are under `/api/v1/` and need a bearer token.
+
+| Resource | Endpoints |
+|---|---|
+| Recipes | `GET /recipe/`, `GET /recipe/{id}`, `POST /recipe/`, `PUT /recipe/{id}`, `DELETE /recipe/{id}` |
+| Import | `POST /recipe/import/preview` (JSON `{url}`), `POST /recipe/import/preview/image` (multipart `image`, max 15 MB) |
+| Ingredients | `GET /ingredient/`, `GET /ingredient/page`, `POST /ingredient/`, `PUT /ingredient/{id}`, `DELETE /ingredient/{id}`, `GET /ingredient/{id}/alias` |
+| Ingredient aliases | `POST /ingredient-alias/`, `DELETE /ingredient-alias/{id}` |
+| Units | `GET /unit/` |
+
+---
+
+## Database migrations (Flyway)
+
+Add a new `V<n>__<Name>.sql`; never edit an applied migration.
+
+| Migration | Change |
+|---|---|
+| `V1__Ingredient.sql` | `unit` table (19 units: g, kg, oz, ml, tbsp, …) and `ingredient` |
+| `V2__Recipe.sql` | `recipe` and `ingredient_quantity` |
+| `V3__Recipe_servings.sql` | `recipe.servings` |
+| `V4__Recipe_source_url.sql` | `recipe.source_url` |
+| `V5__Length_units.sql` | length units: cm, mm, m, in |
+| `V6__IngredientQuantity_unit.sql` | `ingredient.unit` → `default_unit`; `ingredient_quantity.unit_id`, backfilled |
+| `V7__IngredientAlias.sql` | `ingredient_alias` |
+| `V8__User.sql` | `app_user` |
+| `V9__Ingredient_unique_name.sql` | merges duplicate ingredients; unique case-insensitive trimmed names |
+
+---
+
+## Testing
+
+### Backend (JUnit 5, AssertJ, Mockito)
+
+- Classes that need Postgres are tagged `@Tag("db")`: `SpringTestBase` subclasses (full `@SpringBootTest` on a
+  random port), `RecipeJPATest`, `RecipesApplicationTests`. Tag any new DB-backed test class the same way, or
+  `make check` will run it and fail without a database.
+- `./gradlew unitTest` runs everything else: `@WebMvcTest` controller tests and plain unit tests.
+- `SpringTestBase` truncates the tables listed in it and resets their sequences before each test. A new table
+  must be added there.
+
+### Frontend (Vitest, jsdom, React Testing Library)
+
+- Axios is mocked in hook tests.
+- `testUtils/deferred.ts` gives controllable promises for loading/error states.
+
+### Lint baseline
+
+`recipe-ui/eslint-suppressions.json` records existing ESLint errors (ESLint bulk suppressions) so lint stays green.
+Don't add to it: fix new errors. When you fix a suppressed one, run `npx eslint . --prune-suppressions` in
+`recipe-ui/`.
+
+---
+
+## Key configuration files
 
 | File | Purpose |
-|------|---------|
-| `recipe-ui/vite.config.ts` | Vite config: React plugin, Tailwind plugin, `/api` proxy to `:8080` |
-| `recipe-ui/tsconfig.app.json` | Strict TypeScript, ES2020 target, no unused variables/parameters |
-| `recipe-ui/tailwind.config.ts` | Custom colors and fonts |
-| `recipe-ui/eslint.config.js` | ESLint with TypeScript + React Hooks + React Refresh rules |
-| `src/main/resources/application.yaml` | Spring datasource (PostgreSQL connection) |
-| `compose.yaml` | Docker Compose for PostgreSQL |
-| `build.gradle` | Gradle: Spring Boot 3.3.5, Flyway, PostgreSQL driver, Lombok, AssertJ |
-
----
-
-## TODO
-
-- TODO: Document the `/manage-ingredients` route once it is implemented.
-- TODO: Document any authentication/authorization layer if one is added in future.
+|---|---|
+| `Makefile` | Entry point targets |
+| `build.gradle` | Spring Boot 3.3.5, dependencies, `unitTest` task |
+| `src/main/resources/application.yaml` | Datasource, Auth0, Anthropic, upload limits (env vars with local defaults) |
+| `recipe-ui/vite.config.ts` | React + Tailwind plugins, `/api` proxy, Vitest config |
+| `recipe-ui/eslint.config.js` | ESLint: TypeScript, React Hooks, React Refresh; ignores `dist/`, `coverage/` |
+| `recipe-ui/tsconfig.app.json` | Strict TypeScript, no unused locals/parameters |
+| `compose.yaml` / `compose.prod.yaml` | Local Postgres / production stack |
+| `.env.example` | Production environment variables |
