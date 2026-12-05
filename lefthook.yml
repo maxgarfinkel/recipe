@@ -1,0 +1,30 @@
+# Git hooks (H10). Install with `make hooks`; lefthook itself is pinned in scripts/harness/tools.sh.
+# pre-commit: secrets scan, then format and lint of the staged files (formatting fixes are re-staged).
+# pre-push:   make check.
+# Skip in an emergency only, and say so: LEFTHOOK=0 git commit ... (or git commit --no-verify).
+
+pre-commit:
+  jobs:
+    - name: gitleaks
+      run: scripts/harness/tools.sh gitleaks git --pre-commit --staged --redact --no-banner --verbose
+
+    - name: frontend-format
+      root: recipe-ui/
+      glob: "*.{ts,tsx,js,mjs,cjs,json,css,md,html,yml,yaml}"
+      run: npx --no-install prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: frontend-lint
+      root: recipe-ui/
+      glob: "*.{ts,tsx,js,mjs,cjs}"
+      run: npx --no-install eslint --max-warnings 0 --no-warn-ignored {staged_files}
+
+    - name: backend-format
+      glob: "*.java"
+      run: ./gradlew --console=plain --quiet spotlessApply
+      stage_fixed: true
+
+pre-push:
+  jobs:
+    - name: make-check
+      run: make check

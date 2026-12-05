@@ -11,16 +11,22 @@ BASELINES := scripts/harness/baseline-counts.sh
 GRADLE := ./gradlew --console=plain
 NPM    := npm --prefix recipe-ui
 UI_DEPS := recipe-ui/node_modules/.package-lock.json
+TOOLS  := scripts/harness/tools.sh
+LOCKFILES := recipe-ui/package-lock.json e2e/package-lock.json gradle.lockfile
 
-.PHONY: help doctor check check-frontend check-backend java-warnings format api test e2e require-docker up down status logs seed reset-db
+.PHONY: help doctor hooks check check-frontend check-backend java-warnings format api lock audit test e2e require-docker up down status logs seed reset-db
 
 help: ## List targets
 	@echo "Usage: make <target>"
 	@echo
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
-doctor: ## Check Java, Node and the Docker daemon
+doctor: ## Check Java, Node, the Docker daemon and the git hooks
 	@scripts/harness/doctor.sh
+
+hooks: ## Install the git hooks (lefthook.yml: gitleaks + format + lint on commit, make check on push) and the pinned tools they use
+	@$(TOOLS) install
+	@$(TOOLS) lefthook install
 
 check: ## Fast checks, no Docker needed: frontend format, lint, types, unit tests + coverage, knip, bundle check, architecture, API types; backend format, compile, non-DB tests (API contract included), architecture
 	@echo "make check  (logs in build/logs/)"
@@ -69,6 +75,15 @@ format: $(UI_DEPS) ## Format the backend (Spotless) and frontend (Prettier) sour
 api: $(UI_DEPS) ## Regenerate the API contract: openapi.json from the controllers, then the frontend's types from it
 	@$(STEP) api-openapi-json $(GRADLE) openApiSpec && \
 	  $(STEP) api-frontend-types $(NPM) run api:types
+
+lock: ## Rewrite gradle.lockfile after a backend dependency change (commit it)
+	@$(STEP) gradle-lock $(GRADLE) dependencies --write-locks && git status --short gradle.lockfile
+
+audit: ## Scan the lockfiles (recipe-ui, e2e, Gradle) for known vulnerabilities with osv-scanner (needs network)
+	@$(STEP) audit $(TOOLS) osv-scanner scan source $(addprefix -L ,$(LOCKFILES)); status=$$?; \
+	  awk -F'|' '$$2 ~ /osv\.dev/ { gsub(/ /, "", $$8); n[$$8]++ } END { for (f in n) printf "  %5d  %s\n", n[f], f }' build/logs/audit.log; \
+	  grep -E '^(Total|No issues found)' build/logs/audit.log | sed 's/^/  /'; \
+	  exit $$status
 
 test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-backed (Testcontainers; needs Docker)
 	@echo "make test  (logs in build/logs/)"

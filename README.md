@@ -103,6 +103,17 @@ API.
 
 ## Build & Test
 
+### Git hooks and dependency checks
+
+```bash
+make hooks   # once per clone: installs the git hooks (lefthook) and the pinned tools they use into .tools/
+make audit   # known vulnerabilities in recipe-ui/, e2e/ and Gradle lockfiles (osv-scanner; needs network)
+make lock    # after changing backend dependencies: rewrite gradle.lockfile, then commit it
+```
+
+Each commit is scanned for secrets (gitleaks) and its staged files are formatted and linted; each push runs
+`make check`.
+
 ### Backend
 
 ```bash
@@ -193,6 +204,15 @@ This builds both images (Spring Boot JAR + React bundle baked into Caddy), start
 Caddy will obtain a TLS certificate on the first request. Certificates are stored in the `caddy_data` volume and renewed automatically.
 
 ### 4. Updating
+
+From a development machine, with `VPS_USER`, `VPS_HOST` and `REMOTE_DIR` exported:
+
+```bash
+./deploy.sh
+```
+
+It refuses a working tree with uncommitted or untracked changes, runs `make test e2e` (needs Docker) and stops if
+anything fails, then pushes and runs the steps below on the server. By hand on the server:
 
 ```bash
 git pull

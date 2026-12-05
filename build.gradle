@@ -30,6 +30,14 @@ repositories {
     mavenCentral()
 }
 
+// Every resolved dependency version is pinned in gradle.lockfile (committed), which `make audit` scans.
+// A dependency change that isn't in the lockfile fails resolution: after editing dependencies, run `make lock`
+// (./gradlew dependencies --write-locks) and commit gradle.lockfile.
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-web'

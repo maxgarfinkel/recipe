@@ -4,7 +4,7 @@ WORKDIR /app
 # Download dependencies separately for layer caching
 COPY gradlew .
 COPY gradle gradle
-COPY build.gradle settings.gradle ./
+COPY build.gradle settings.gradle gradle.lockfile ./
 RUN chmod +x gradlew && ./gradlew dependencies --no-daemon
 
 COPY src src

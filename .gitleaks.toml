@@ -1,0 +1,11 @@
+# gitleaks configuration: the default rules, plus the project's known non-secrets.
+# Used by the lefthook pre-commit hook (lefthook.yml). Add to the allowlist only values that are public by design.
+title = "recipes"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Dev login bypass token: accepted only under the dev/e2e Spring profiles (devauth/), documented in CLAUDE.md"
+regexTarget = "secret"
+regexes = ['''^dev-token$''']

@@ -45,3 +45,6 @@ application-local.yaml
 
 ### Local stack (make up): pid and log files ###
 .run/
+
+### Pinned tools (scripts/harness/tools.sh) ###
+.tools/

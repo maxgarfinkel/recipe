@@ -15,12 +15,15 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 
 | Command | What it does | Needs Docker |
 |---|---|---|
-| `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon. Docker down is a warning only. | No |
+| `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon, git hooks. Docker down and missing hooks are warnings only. | No |
+| `make hooks` | Installs the git hooks (`lefthook.yml`, see Git hooks) and the pinned tools they use (lefthook, gitleaks, osv-scanner) into `.tools/`. Once per clone; again after a tool version change. | No |
 | `make check` | Frontend format check (Prettier), lint (type-aware ESLint), type check, unit tests and their coverage minimum, knip (unused files, exports, dependencies), production-bundle check (no dev-auth code), dependency rules (dependency-cruiser), generated API types up to date; backend format check (Spotless), compile with `-Xlint:all`, Error Prone and NullAway as errors, every test that needs no database (the API contract test included), its coverage minimum, and the ArchUnit rules. Prints the baselined count per rule (ESLint, knip, ArchUnit). Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
 | `make test` | Every test: frontend (unit + bundle check), backend non-DB, ArchUnit, and DB-backed against a throwaway Testcontainers Postgres, then the coverage minimum for all backend tests together. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
 | `make format` | Formats the backend Java sources (`spotlessApply`, palantir-java-format) and the frontend (Prettier). Run it before `make check` after editing code. | No |
 | `make api` | Regenerates the API contract after a controller or DTO change: `openapi.json` from the controllers (springdoc), then `recipe-ui/src/generated/openapi.ts` from it (openapi-typescript). Commit both. `make check` fails while either is stale. | No |
+| `make lock` | Rewrites `gradle.lockfile` (`./gradlew dependencies --write-locks`). Run it after changing a backend dependency, and commit the lockfile: a dependency missing from it fails resolution (strict locking). | No |
+| `make audit` | osv-scanner over `recipe-ui/package-lock.json`, `e2e/package-lock.json` and `gradle.lockfile`: known vulnerabilities, counted per lockfile; fails if there are any (full table: `build/logs/audit.log`). Needs network. Not part of `make check`. | No |
 | `make java-warnings` | Compiles with the baselined static-analysis rules switched on as warnings and prints hits per rule (the V3 work list); never fails on them. Full list in `build/logs/java-warnings.log`. | No |
 | `make e2e` | Playwright suite (`e2e/tests/`) in headless Chromium against a throwaway stack: fresh Postgres container on :15432 (seeded), backend jar on :18080 (`e2e` profile: dev login, Anthropic stub), `vite build --mode e2e` bundle served by `vite preview` on :14173. Always torn down; runs alongside `make up`. `ARGS=tests/import.spec.ts` (any Playwright args) runs part of it. ~35 s. | Yes |
 | `make up` | Starts Postgres (compose), the backend jar (`dev` profile: dev login, Anthropic stub) and the Vite dev server (`VITE_AUTH_MODE=dev`) in the background; waits for `/actuator/health` and the UI; seeds if the database has no recipes; prints the URLs. Idempotent. | Yes |
@@ -48,13 +51,37 @@ variables in the shell. To get a throwaway database without touching the dev one
 
 ### Verify loop
 
-1. `make doctor` once per session.
+1. `make doctor` once per session (`make hooks` if it warns about the git hooks).
 2. `make check` (and `make test` when Docker is running) before changing anything, to confirm a green start.
 3. Make the change, with tests.
 4. `make check` and `make test` again (and `make e2e` when the change touches the UI, routing, proxy, auth or an API the
    UI calls); fix until green. Show the output.
+   Commits and pushes run the git hooks (see Git hooks): never skip them (`--no-verify`, `LEFTHOOK=0`) to get past
+   a failure; fix it.
 5. For a UI change, look at it: `make up`, then the Playwright MCP (below) to open the page and take a screenshot.
 6. If you added a command or convention, update this file.
+
+### Git hooks (`lefthook.yml`)
+
+Installed by `make hooks` into `.git/hooks/`; they call the lefthook binary in `.tools/` by absolute path.
+
+- pre-commit: `gitleaks` scans the staged changes for secrets (default rules plus `.gitleaks.toml`, which allows only
+  the dev login token `dev-token`); Prettier and ESLint run on staged files under `recipe-ui/` and `spotlessApply`
+  when Java files are staged. Formatting fixes are re-staged; unstaged changes in the same file stay unstaged. Lint
+  errors fail the commit (the ESLint baseline still applies).
+- pre-push: `make check`.
+- A real secret flagged by gitleaks: remove it from the change. A false positive: add the narrowest allowlist entry to
+  `.gitleaks.toml`, with its reason.
+
+Pinned tools: `scripts/harness/tools.sh` downloads lefthook, gitleaks and osv-scanner release binaries into
+`.tools/<name>-<version>/` (gitignored) after checking their SHA-256; `scripts/harness/tools.sh <name> [args]` runs
+one. To upgrade, change the version and the four checksums there, then `make hooks`.
+
+### Deploying (`deploy.sh`)
+
+`./deploy.sh` (with `VPS_USER`, `VPS_HOST`, `REMOTE_DIR`) refuses a working tree with uncommitted or untracked
+changes, runs `make test e2e` and stops if it fails, then `git push` (which runs the pre-push hook) and rebuilds the
+stack on the VPS. It deploys whatever the VPS's checkout pulls; it doesn't check the branch. Never run it unless asked.
 
 ### Browser checks by hand: Playwright MCP
 
@@ -126,8 +153,11 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 
 ```
 recipes/
-├── Makefile                       # entry point: help, doctor, check, test, format, api, java-warnings, up/down, e2e
-├── scripts/harness/               # step.sh (logging step runner), doctor.sh, baseline-counts.sh (baselined counts)
+├── Makefile                       # entry point: help, doctor, hooks, check, test, format, api, lock, audit, java-warnings, up/down, e2e
+├── scripts/harness/               # step.sh (logging step runner), doctor.sh, baseline-counts.sh (baselined counts),
+│                                  #   tools.sh (pinned lefthook, gitleaks, osv-scanner in .tools/)
+├── lefthook.yml, .gitleaks.toml   # git hooks (make hooks) and the secret scan's allowlist
+├── gradle.lockfile                # every resolved backend dependency version (make lock); scanned by make audit
 ├── scripts/dev/                   # stack.sh (make up/down/status/logs/seed/reset-db), seed.sql
 ├── scripts/e2e/                   # run.sh (make e2e: throwaway stack + Playwright), playwright-mcp.sh (.mcp.json)
 ├── openapi.json                   # API contract, generated by `make api` (see API); never edit by hand
@@ -190,6 +220,9 @@ ArchUnit enforces the layering, package cycles and naming (see Testing, "Archite
 - **JPA entity:** both domain object and persistence entity.
 - **DTO:** the API contract; keeps entities (and their cycles) out of JSON.
 - Lombok (`@RequiredArgsConstructor`, `@Getter`, `@Setter`) for boilerplate.
+- Dependency locking (`build.gradle`, strict): every configuration resolves exactly the versions in
+  `gradle.lockfile`. After adding, removing or bumping a dependency or plugin-provided one, run `make lock` and commit
+  the lockfile with the change. The `Dockerfile` copies it into the image build.
 
 ### Data model
 
@@ -412,7 +445,11 @@ the migration together. Column types Hibernate would guess wrong are declared on
 | File | Purpose |
 |---|---|
 | `Makefile` | Entry point targets |
-| `build.gradle` | Spring Boot 3.3.5, dependencies, `test` / `integrationTest` / `architectureTest` split, datasource guard, Spotless, Error Prone / NullAway / `-Xlint` with their baseline, JaCoCo minimums |
+| `lefthook.yml` | Git hooks: gitleaks + staged format/lint on commit, `make check` on push (`make hooks`) |
+| `.gitleaks.toml` | gitleaks: default rules plus the allowlisted dev token |
+| `scripts/harness/tools.sh` | Pinned versions and SHA-256 checksums of lefthook, gitleaks, osv-scanner |
+| `gradle.lockfile` | Locked backend dependency versions (`make lock`; strict) |
+| `build.gradle` | Spring Boot 3.3.5, dependencies, dependency locking, `test` / `integrationTest` / `architectureTest` split, datasource guard, Spotless, Error Prone / NullAway / `-Xlint` with their baseline, JaCoCo minimums |
 | `src/test/resources/archunit.properties` | ArchUnit: frozen-violation store location; store creation off |
 | `recipe-ui/.dependency-cruiser.mjs` | Frontend dependency rules |
 | `lombok.config` | Marks Lombok-generated code (`@lombok.Generated`) so coverage ignores it |

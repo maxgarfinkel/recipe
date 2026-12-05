@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check the local toolchain. Exits non-zero if anything `make check` needs is missing.
+# Check the local toolchain and git hooks. Exits non-zero if anything `make check` needs is missing.
 # Docker is only a warning: `make check` doesn't use it, but DB-backed tests and the app do.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -45,6 +45,17 @@ elif docker info >/dev/null 2>&1; then
   ok "Docker daemon running"
 else
   warn "Docker daemon not running: make test and the app need it (make check is unaffected)"
+fi
+
+# Git hooks (lefthook.yml). A hook whose lefthook binary is gone skips silently, so check both.
+hooks_dir=$(git rev-parse --git-path hooks 2>/dev/null)
+lefthook_bin=$(scripts/harness/tools.sh path lefthook 2>/dev/null) || lefthook_bin=
+if ! grep -q lefthook "$hooks_dir/pre-commit" 2>/dev/null || ! grep -q lefthook "$hooks_dir/pre-push" 2>/dev/null; then
+  warn "git hooks not installed: run make hooks (gitleaks + format + lint on commit, make check on push)"
+elif [ -z "$lefthook_bin" ] || ! grep -qF "$lefthook_bin" "$hooks_dir/pre-commit"; then
+  warn "git hooks' lefthook binary is missing or another version: run make hooks again"
+else
+  ok "git hooks installed (lefthook)"
 fi
 
 if [ $fail -ne 0 ]; then
