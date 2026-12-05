@@ -30,11 +30,7 @@ vi.mock('@mdxeditor/editor', () => ({
     // ref.current stays null; ref.current?.setMarkdown('') is a no-op, but
     // setMethod('') in the component's useEffect correctly resets the state.
     MDXEditor: ({ markdown, onChange }: { markdown: string; onChange: (v: string) => void }) => (
-        <textarea
-            data-testid="method-editor"
-            value={markdown}
-            onChange={(e) => onChange(e.target.value)}
-        />
+        <textarea data-testid="method-editor" value={markdown} onChange={(e) => onChange(e.target.value)} />
     ),
     toolbarPlugin: () => ({}),
     headingsPlugin: () => ({}),
@@ -50,10 +46,7 @@ vi.mock('@mdxeditor/editor', () => ({
 
 vi.mock('../Ingredient/IngredientsSelector', () => ({
     default: ({ addIngredient }: { addIngredient: (iq: typeof mockSelectorIngredientQty) => void }) => (
-        <button
-            data-testid="add-ingredient-btn"
-            onClick={() => addIngredient(mockSelectorIngredientQty)}
-        >
+        <button data-testid="add-ingredient-btn" onClick={() => addIngredient(mockSelectorIngredientQty)}>
             Add Test Ingredient
         </button>
     ),
@@ -129,7 +122,11 @@ const mockFetchedRecipe: Recipe = {
             id: BigInt(10),
             quantity: 100,
             unit: { id: BigInt(1), name: 'gram', abbreviation: 'g', base: null, baseFactor: 1 },
-            ingredient: { id: BigInt(1), name: 'flour', defaultUnit: { id: BigInt(1), name: 'gram', abbreviation: 'g', base: null, baseFactor: 1 } },
+            ingredient: {
+                id: BigInt(1),
+                name: 'flour',
+                defaultUnit: { id: BigInt(1), name: 'gram', abbreviation: 'g', base: null, baseFactor: 1 },
+            },
         },
     ],
 };
@@ -324,16 +321,14 @@ describe('RecipeEditorPage', () => {
             expect(mockSaveRecipe).toHaveBeenCalledWith(
                 expect.objectContaining({
                     ingredientQuantities: [mockSelectorIngredientQty],
-                })
+                }),
             );
         });
 
         it('defaults servings to 0 when the field is left empty', () => {
             render(<RecipeEditorPage />, { wrapper: CreateWrapper });
             fireEvent.click(screen.getByRole('button', { name: /save recipe/i }));
-            expect(mockSaveRecipe).toHaveBeenCalledWith(
-                expect.objectContaining({ servings: 0 })
-            );
+            expect(mockSaveRecipe).toHaveBeenCalledWith(expect.objectContaining({ servings: 0 }));
         });
 
         it('disables the save button and shows "Saving…" while in flight', () => {
@@ -485,9 +480,7 @@ describe('RecipeEditorPage', () => {
             setupHooks({ fetchedRecipe: mockFetchedRecipe });
             render(<RecipeEditorPage />, { wrapper: EditWrapper });
             fireEvent.click(screen.getByRole('button', { name: /update recipe/i }));
-            expect(mockUpdateRecipe).toHaveBeenCalledWith(
-                expect.objectContaining({ id: mockFetchedRecipe.id })
-            );
+            expect(mockUpdateRecipe).toHaveBeenCalledWith(expect.objectContaining({ id: mockFetchedRecipe.id }));
         });
 
         it('does not reset the form after a successful update', async () => {

@@ -14,12 +14,12 @@ export function useAsync<T>() {
     });
 
     const execute = useCallback(async (fn: () => Promise<T>): Promise<void> => {
-        setState(s => ({ ...s, loading: true, error: null }));
+        setState((s) => ({ ...s, loading: true, error: null }));
         try {
             const data = await fn();
-            setState(s => ({ ...s, data, loading: false }));
+            setState((s) => ({ ...s, data, loading: false }));
         } catch (err) {
-            setState(s => ({ ...s, error: (err as Error).message, loading: false }));
+            setState((s) => ({ ...s, error: (err as Error).message, loading: false }));
         }
     }, []);
 

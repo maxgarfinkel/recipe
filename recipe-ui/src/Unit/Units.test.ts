@@ -15,7 +15,6 @@ const millilitre = new Unit(BigInt(3), 'millilitre', 'ml', null, 1);
 // ---------------------------------------------------------------------------
 
 describe('Unit', () => {
-
     describe('constructor', () => {
         it('assigns all properties', () => {
             const unit = new Unit(BigInt(1), 'gram', 'g', null, 1);
@@ -33,7 +32,9 @@ describe('Unit', () => {
 
         it('is immutable', () => {
             const unit = new Unit(BigInt(1), 'gram', 'g', null, 1);
-            expect(() => { (unit as unknown as Record<string, unknown>).name = 'litre'; }).toThrow();
+            expect(() => {
+                (unit as unknown as Record<string, unknown>).name = 'litre';
+            }).toThrow();
         });
     });
 
@@ -64,7 +65,6 @@ describe('Unit', () => {
 // ---------------------------------------------------------------------------
 
 describe('Units', () => {
-
     describe('constructor', () => {
         it('stores the provided units array', () => {
             const units = new Units([gram, kilogram]);
@@ -73,7 +73,9 @@ describe('Units', () => {
 
         it('is immutable', () => {
             const units = new Units([gram]);
-            expect(() => { (units as unknown as Record<string, unknown>).units = []; }).toThrow();
+            expect(() => {
+                (units as unknown as Record<string, unknown>).units = [];
+            }).toThrow();
         });
     });
 

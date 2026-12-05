@@ -32,11 +32,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 
 vi.mock('@mdxeditor/editor', () => ({
     MDXEditor: ({ markdown, onChange }: { markdown: string; onChange: (v: string) => void }) => (
-        <textarea
-            data-testid="method-editor"
-            value={markdown}
-            onChange={(e) => onChange(e.target.value)}
-        />
+        <textarea data-testid="method-editor" value={markdown} onChange={(e) => onChange(e.target.value)} />
     ),
     toolbarPlugin: () => ({}),
     headingsPlugin: () => ({}),
@@ -51,7 +47,10 @@ vi.mock('@mdxeditor/editor', () => ({
 }));
 
 vi.mock('../../Ingredient/IngredientsSelector', () => ({
-    default: ({ addIngredient, initialResolvedUnitId }: {
+    default: ({
+        addIngredient,
+        initialResolvedUnitId,
+    }: {
         addIngredient: (iq: typeof mockSelectorIngredientQty) => void;
         initialResolvedUnitId?: string;
     }) => (
@@ -221,9 +220,7 @@ describe('ImportPreviewForm', () => {
         render(<ImportPreviewForm draft={mockDraft} />, { wrapper: Wrapper });
         fireEvent.click(screen.getByRole('button', { name: /save recipe/i }));
 
-        expect(mockSaveRecipe).toHaveBeenCalledWith(
-            expect.objectContaining({ sourceUrl: 'https://example.com/cake' })
-        );
+        expect(mockSaveRecipe).toHaveBeenCalledWith(expect.objectContaining({ sourceUrl: 'https://example.com/cake' }));
     });
 
     it('navigates to recipe page after successful save', async () => {

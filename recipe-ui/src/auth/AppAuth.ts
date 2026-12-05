@@ -1,4 +1,4 @@
-import {createContext, useContext} from 'react';
+import { createContext, useContext } from 'react';
 
 /**
  * What the app needs from authentication, independent of how it is done.

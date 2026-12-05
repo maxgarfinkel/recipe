@@ -26,7 +26,8 @@ export default {
         {
             name: 'shared-not-to-feature',
             severity: 'error',
-            comment: 'Shared code (api, hooks, auth, context, Unit, Types) must not import a feature folder or the app shell.',
+            comment:
+                'Shared code (api, hooks, auth, context, Unit, Types) must not import a feature folder or the app shell.',
             from: { path: SHARED },
             to: { path: [FEATURE, SHELL] },
         },

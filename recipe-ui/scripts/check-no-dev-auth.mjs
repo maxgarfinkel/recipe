@@ -2,10 +2,10 @@
 // Builds twice into temp dirs: normally, where the dev token must be absent, and with VITE_AUTH_MODE=dev
 // (--mode e2e), where it must be present, which proves the check can see it.
 // Run with `npm run test:bundle`; part of `make check`.
-import {execFileSync} from 'node:child_process';
-import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const MARKER = 'dev-token';
 
@@ -13,16 +13,16 @@ function build(extraArgs, authMode) {
     const outDir = mkdtempSync(join(tmpdir(), 'recipe-ui-bundle-'));
     execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'error', ...extraArgs], {
         stdio: 'inherit',
-        env: {...process.env, VITE_AUTH_MODE: authMode},
+        env: { ...process.env, VITE_AUTH_MODE: authMode },
     });
     return outDir;
 }
 
 function filesContaining(dir, text) {
-    return readdirSync(dir, {recursive: true, withFileTypes: true})
-        .filter(entry => entry.isFile())
-        .map(entry => join(entry.parentPath, entry.name))
-        .filter(file => readFileSync(file, 'utf8').includes(text));
+    return readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name))
+        .filter((file) => readFileSync(file, 'utf8').includes(text));
 }
 
 const prodDir = build([], '');
@@ -40,6 +40,6 @@ try {
     }
     console.log(`OK: production bundle has no dev-auth code; dev build has it (${seen.length} file).`);
 } finally {
-    rmSync(prodDir, {recursive: true, force: true});
-    rmSync(devDir, {recursive: true, force: true});
+    rmSync(prodDir, { recursive: true, force: true });
+    rmSync(devDir, { recursive: true, force: true });
 }

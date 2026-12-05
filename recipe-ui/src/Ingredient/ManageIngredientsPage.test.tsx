@@ -180,7 +180,7 @@ describe('ManageIngredientsPage', () => {
             render(<ManageIngredientsPage />, { wrapper: Wrapper });
 
             const inputs = screen.getAllByRole('textbox');
-            const values = inputs.map(i => (i as HTMLInputElement).value);
+            const values = inputs.map((i) => (i as HTMLInputElement).value);
             expect(values).toContain('basil');
             expect(values).toContain('oregano');
         });

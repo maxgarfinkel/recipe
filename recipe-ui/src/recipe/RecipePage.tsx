@@ -1,42 +1,40 @@
-import {Link, useNavigate, useParams} from "react-router-dom";
-import "./RecipePage.css";
-import {useDeleteRecipe, useFetchRecipe} from "../apiHooks.ts";
-import {useEffect, useReducer, useState} from "react";
-import Markdown from "react-markdown";
-import {useToast} from "../context/ToastContext.tsx";
-import DeleteRecipeModal from "./DeleteRecipeModal.tsx";
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import './RecipePage.css';
+import { useDeleteRecipe, useFetchRecipe } from '../apiHooks.ts';
+import { useEffect, useReducer, useState } from 'react';
+import Markdown from 'react-markdown';
+import { useToast } from '../context/ToastContext.tsx';
+import DeleteRecipeModal from './DeleteRecipeModal.tsx';
 
-
-type ServingsAction =
-    | { type: 'init'; value: number }
-    | { type: 'increment' }
-    | { type: 'decrement' };
+type ServingsAction = { type: 'init'; value: number } | { type: 'increment' } | { type: 'decrement' };
 
 function servingsReducer(state: number, action: ServingsAction): number {
     switch (action.type) {
-        case 'init':      return action.value;
-        case 'increment': return state + 1;
-        case 'decrement': return Math.max(1, state - 1);
+        case 'init':
+            return action.value;
+        case 'increment':
+            return state + 1;
+        case 'decrement':
+            return Math.max(1, state - 1);
     }
 }
 
 function RecipePage() {
-
-    const {id} = useParams();
+    const { id } = useParams();
     const navigate = useNavigate();
 
-    const {recipe, loading, error, fetchRecipe} = useFetchRecipe();
+    const { recipe, loading, error, fetchRecipe } = useFetchRecipe();
     const [servings, dispatch] = useReducer(servingsReducer, 1);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const {showToast} = useToast();
-    const {deleted, error: deleteError, loading: deleting, deleteRecipe} = useDeleteRecipe();
+    const { showToast } = useToast();
+    const { deleted, error: deleteError, loading: deleting, deleteRecipe } = useDeleteRecipe();
 
     useEffect(() => {
-        if(!id) {
+        if (!id) {
             throw new Error('No recipe id provided');
         }
         fetchRecipe(parseInt(id));
-    },[fetchRecipe, id]);
+    }, [fetchRecipe, id]);
 
     useEffect(() => {
         if (recipe) dispatch({ type: 'init', value: recipe.servings });
@@ -58,21 +56,26 @@ function RecipePage() {
         showToast(`Could not delete recipe: ${deleteError}`, 'error');
     }, [deleteError, showToast]);
 
-    const formatQuantity = (value: number): string =>
-        parseFloat(value.toFixed(2)).toString();
+    const formatQuantity = (value: number): string => parseFloat(value.toFixed(2)).toString();
 
     return (
         <div className="py-8 px-4 md:px-0">
             {loading && <p>Loading...</p>}
-            {recipe &&
+            {recipe && (
                 <div className="flex flex-col gap-10">
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <Link to={'/'} className="text-xs font-semibold uppercase tracking-widest text-mid hover:text-dark transition-colors">
+                            <Link
+                                to={'/'}
+                                className="text-xs font-semibold uppercase tracking-widest text-mid hover:text-dark transition-colors"
+                            >
                                 &lsaquo; All recipes
                             </Link>
                             <div className="flex items-center gap-4">
-                                <Link to={`/recipe/${id}/edit`} className="text-xs font-semibold uppercase tracking-widest text-mid hover:text-dark transition-colors">
+                                <Link
+                                    to={`/recipe/${id}/edit`}
+                                    className="text-xs font-semibold uppercase tracking-widest text-mid hover:text-dark transition-colors"
+                                >
                                     Edit recipe &rarr;
                                 </Link>
                                 <button
@@ -108,7 +111,8 @@ function RecipePage() {
                         <ul>
                             {recipe.ingredientQuantities.map((iq) => (
                                 <li key={iq.id}>
-                                    {formatQuantity(iq.quantity * servings / recipe.servings)} {iq.unit.abbreviation} {iq.ingredient.name}
+                                    {formatQuantity((iq.quantity * servings) / recipe.servings)} {iq.unit.abbreviation}{' '}
+                                    {iq.ingredient.name}
                                 </li>
                             ))}
                         </ul>
@@ -121,21 +125,32 @@ function RecipePage() {
 
                     {recipe.sourceUrl && (
                         <div className="text-xs text-mid">
-                            Source: <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-dark">{recipe.sourceUrl}</a>
+                            Source:{' '}
+                            <a
+                                href={recipe.sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline hover:text-dark"
+                            >
+                                {recipe.sourceUrl}
+                            </a>
                         </div>
                     )}
                 </div>
-            }
+            )}
             {recipe && showDeleteModal && (
                 <DeleteRecipeModal
                     recipeName={recipe.name}
-                    onConfirm={() => { setShowDeleteModal(false); deleteRecipe(parseInt(id!)); }}
+                    onConfirm={() => {
+                        setShowDeleteModal(false);
+                        deleteRecipe(parseInt(id!));
+                    }}
                     onCancel={() => setShowDeleteModal(false)}
                     deleting={deleting}
                 />
             )}
         </div>
-    )
+    );
 }
 
 export default RecipePage;

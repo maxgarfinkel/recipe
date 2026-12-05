@@ -1,11 +1,11 @@
-import {Unit} from "./Unit.ts";
+import { Unit } from './Unit.ts';
 
 export class Units {
     units!: Unit[];
 
     constructor(units: Unit[]) {
         this.units = units;
-        Object.freeze(this)
+        Object.freeze(this);
     }
 
     getUnit(id: bigint | string): Unit {
@@ -23,5 +23,4 @@ export class Units {
     getFirst(): Unit {
         return this.units[0];
     }
-
 }

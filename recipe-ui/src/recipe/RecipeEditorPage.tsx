@@ -1,17 +1,16 @@
-import "./RecipeEditorPage.css";
-import { useEffect, useReducer, useRef } from "react";
+import './RecipeEditorPage.css';
+import { useEffect, useReducer, useRef } from 'react';
 import { MDXEditorMethods } from '@mdxeditor/editor';
-import { useFetchIngredients, useFetchRecipe, useFetchUnits, useSaveRecipe, useUpdateRecipe } from "../apiHooks.ts";
-import IngredientsSelector from "../Ingredient/IngredientsSelector.tsx";
-import { Recipe } from "../Types.ts";
-import MethodEditor from "./MethodEditor.tsx";
-import IngredientList from "./IngredientList.tsx";
-import { useToast } from "../context/ToastContext.tsx";
-import { useParams } from "react-router-dom";
-import { formReducer, initialState } from "./recipeFormReducer.ts";
+import { useFetchIngredients, useFetchRecipe, useFetchUnits, useSaveRecipe, useUpdateRecipe } from '../apiHooks.ts';
+import IngredientsSelector from '../Ingredient/IngredientsSelector.tsx';
+import { Recipe } from '../Types.ts';
+import MethodEditor from './MethodEditor.tsx';
+import IngredientList from './IngredientList.tsx';
+import { useToast } from '../context/ToastContext.tsx';
+import { useParams } from 'react-router-dom';
+import { formReducer, initialState } from './recipeFormReducer.ts';
 
 function RecipeEditorPage() {
-
     const { id } = useParams();
 
     const { allIngredients, ingredientLoading, ingredientError, fetchIngredients } = useFetchIngredients();
@@ -98,10 +97,12 @@ function RecipeEditorPage() {
         <div className="py-8 px-4 md:px-0">
             <h1>{isEditing ? 'Edit Recipe' : 'New Recipe'}</h1>
             {(ingredientLoading || unitLoading || loading) && <p>Loading...</p>}
-            {allIngredients && units &&
+            {allIngredients && units && (
                 <div className="flex flex-col gap-10">
                     <div className="flex flex-col gap-2 max-w-lg">
-                        <label htmlFor="name" className="text-xs font-semibold uppercase tracking-widest text-mid">Recipe Name</label>
+                        <label htmlFor="name" className="text-xs font-semibold uppercase tracking-widest text-mid">
+                            Recipe Name
+                        </label>
                         <input
                             placeholder="e.g. Spaghetti Bolognese"
                             id="name"
@@ -113,7 +114,9 @@ function RecipeEditorPage() {
                     </div>
 
                     <div className="flex flex-col gap-2">
-                        <label htmlFor="servings" className="text-xs font-semibold uppercase tracking-widest text-mid">Servings</label>
+                        <label htmlFor="servings" className="text-xs font-semibold uppercase tracking-widest text-mid">
+                            Servings
+                        </label>
                         <input
                             placeholder="4"
                             id="servings"
@@ -157,7 +160,7 @@ function RecipeEditorPage() {
                         </button>
                     </div>
                 </div>
-            }
+            )}
         </div>
     );
 }

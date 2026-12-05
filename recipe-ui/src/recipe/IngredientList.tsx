@@ -49,7 +49,7 @@ function IngredientList({ ingredients, onRemove, onUpdate, units }: Props) {
                                     onChange={(e) => setEditUnitId(e.target.value)}
                                     className="border border-gray-200 rounded px-2 py-1 text-dark focus:outline-none focus:ring-2 focus:ring-mid bg-white"
                                 >
-                                    {units.units.map(u => (
+                                    {units.units.map((u) => (
                                         <option key={u.id.toString()} value={u.id.toString()}>
                                             {u.abbreviation || u.name}
                                         </option>
@@ -73,7 +73,9 @@ function IngredientList({ ingredients, onRemove, onUpdate, units }: Props) {
                         </>
                     ) : (
                         <>
-                            <span className="flex-1 text-dark">{iq.quantity} {iq.unit.abbreviation} {iq.ingredient.name}</span>
+                            <span className="flex-1 text-dark">
+                                {iq.quantity} {iq.unit.abbreviation} {iq.ingredient.name}
+                            </span>
                             {onUpdate && units && (
                                 <button
                                     onClick={() => startEdit(index, iq)}

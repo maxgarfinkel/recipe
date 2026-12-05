@@ -30,27 +30,25 @@ function ImportPreviewForm({ draft }: Props) {
         method: draft.method ?? '',
         sourceUrl: draft.sourceUrl,
         ingredients: draft.ingredientLines
-            .filter(line => line.resolvedIngredient != null && line.resolvedUnit != null)
-            .map(line => ({
-                id: null,
-                quantity: line.quantity ?? 0,
-                ingredient: line.resolvedIngredient!,
-                unit: line.resolvedUnit!,
-            } as IngredientQuantity)),
+            .filter((line) => line.resolvedIngredient != null && line.resolvedUnit != null)
+            .map(
+                (line) =>
+                    ({
+                        id: null,
+                        quantity: line.quantity ?? 0,
+                        ingredient: line.resolvedIngredient!,
+                        unit: line.resolvedUnit!,
+                    }) as IngredientQuantity,
+            ),
     });
 
     const { name, servings, method, ingredients } = state;
 
-    const unresolvedLines = draft.ingredientLines.filter(
-        line => line.resolvedIngredient == null
-    );
+    const unresolvedLines = draft.ingredientLines.filter((line) => line.resolvedIngredient == null);
 
-    const [visibleUnresolved, setVisibleUnresolved] = useState<number[]>(
-        () => unresolvedLines.map((_, i) => i)
-    );
+    const [visibleUnresolved, setVisibleUnresolved] = useState<number[]>(() => unresolvedLines.map((_, i) => i));
 
-    const dismissUnresolvedLine = (idx: number) =>
-        setVisibleUnresolved(prev => prev.filter(i => i !== idx));
+    const dismissUnresolvedLine = (idx: number) => setVisibleUnresolved((prev) => prev.filter((i) => i !== idx));
 
     useEffect(() => {
         fetchIngredients();
@@ -95,13 +93,23 @@ function ImportPreviewForm({ draft }: Props) {
 
             {draft.sourceUrl && (
                 <div className="mb-6 text-xs text-mid">
-                    Source: <a href={draft.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-dark">{draft.sourceUrl}</a>
+                    Source:{' '}
+                    <a
+                        href={draft.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline hover:text-dark"
+                    >
+                        {draft.sourceUrl}
+                    </a>
                 </div>
             )}
 
             <div className="flex flex-col gap-10">
                 <div className="flex flex-col gap-2 max-w-lg">
-                    <label htmlFor="name" className="text-xs font-semibold uppercase tracking-widest text-mid">Recipe Name</label>
+                    <label htmlFor="name" className="text-xs font-semibold uppercase tracking-widest text-mid">
+                        Recipe Name
+                    </label>
                     <input
                         id="name"
                         value={name}
@@ -111,7 +119,9 @@ function ImportPreviewForm({ draft }: Props) {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label htmlFor="servings" className="text-xs font-semibold uppercase tracking-widest text-mid">Servings</label>
+                    <label htmlFor="servings" className="text-xs font-semibold uppercase tracking-widest text-mid">
+                        Servings
+                    </label>
                     <input
                         id="servings"
                         value={servings}
@@ -134,7 +144,7 @@ function ImportPreviewForm({ draft }: Props) {
                             <p className="text-xs font-semibold uppercase tracking-widest text-mid">
                                 Unresolved ingredients — add manually:
                             </p>
-                            {visibleUnresolved.map(idx => (
+                            {visibleUnresolved.map((idx) => (
                                 <div key={idx} className="border border-gray-100 rounded-lg p-3 flex flex-col gap-2">
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm text-gray-500 italic">

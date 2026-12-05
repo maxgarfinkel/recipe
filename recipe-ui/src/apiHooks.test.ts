@@ -1,11 +1,19 @@
 // apiHooks.test.ts
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import {useDeleteRecipe, useFetchIngredients, useFetchRecipe, useFetchRecipes, useFetchUnits, useSaveRecipe, useUpdateRecipe} from './apiHooks';
-import {Ingredient, Recipe} from './Types';
-import {deferred} from "./testUtils/deferred.ts";
-import {Unit} from "./Unit/Unit.ts";
-import {Units} from "./Unit/Units.ts";
+import {
+    useDeleteRecipe,
+    useFetchIngredients,
+    useFetchRecipe,
+    useFetchRecipes,
+    useFetchUnits,
+    useSaveRecipe,
+    useUpdateRecipe,
+} from './apiHooks';
+import { Ingredient, Recipe } from './Types';
+import { deferred } from './testUtils/deferred.ts';
+import { Unit } from './Unit/Unit.ts';
+import { Units } from './Unit/Units.ts';
 
 vi.mock('./api', () => ({
     default: {
@@ -13,7 +21,7 @@ vi.mock('./api', () => ({
         post: vi.fn(),
         put: vi.fn(),
         delete: vi.fn(),
-    }
+    },
 }));
 
 import api from './api';
@@ -22,15 +30,15 @@ const mockedApi = vi.mocked(api, true);
 describe('useSaveRecipe', () => {
     const mockRecipe: Recipe = {
         id: null,
-        name: "Test Recipe",
-        method: "Test Method",
+        name: 'Test Recipe',
+        method: 'Test Method',
         servings: 4,
-        ingredientQuantities: []
+        ingredientQuantities: [],
     };
 
     const mockSavedRecipe: Recipe = {
         ...mockRecipe,
-        id: BigInt(1)
+        id: BigInt(1),
     };
 
     beforeEach(() => {
@@ -88,7 +96,7 @@ describe('useSaveRecipe', () => {
 
         await act(async () => {
             promise = result.current.saveRecipe(mockRecipe);
-        })
+        });
 
         expect(result.current.loading).toBeTruthy();
 
@@ -112,7 +120,7 @@ describe('useSaveRecipe', () => {
         mockedApi.post.mockRejectedValueOnce(new Error('Failed'));
 
         await act(async () => {
-            await result.current.saveRecipe({...mockRecipe, name: "New Name"});
+            await result.current.saveRecipe({ ...mockRecipe, name: 'New Name' });
         });
 
         expect(result.current.savedRecipe).toEqual(mockSavedRecipe);
@@ -121,8 +129,8 @@ describe('useSaveRecipe', () => {
 
 describe('useFetchRecipes', () => {
     const mockRecipes: Recipe[] = [
-        {id: BigInt(0), name: "Test Recipe 1", method: "Test Method 1", servings: 4, ingredientQuantities: []},
-        {id: BigInt(1), name: "Test Recipe 2", method: "Test Method 2", servings: 4, ingredientQuantities: []}
+        { id: BigInt(0), name: 'Test Recipe 1', method: 'Test Method 1', servings: 4, ingredientQuantities: [] },
+        { id: BigInt(1), name: 'Test Recipe 2', method: 'Test Method 2', servings: 4, ingredientQuantities: [] },
     ];
 
     beforeEach(() => {
@@ -134,7 +142,7 @@ describe('useFetchRecipes', () => {
         expect(result.current.error).toBeNull();
         expect(result.current.loading).toBeFalsy();
         expect(result.current.recipes).toStrictEqual([]);
-    })
+    });
 
     it('should fetch recipes on mount', async () => {
         mockedApi.get.mockResolvedValueOnce({ data: mockRecipes });
@@ -143,12 +151,12 @@ describe('useFetchRecipes', () => {
 
         await act(async () => {
             result.current.fetchRecipes();
-        })
+        });
 
         expect(result.current.loading).toBeFalsy();
         expect(result.current.error).toBeNull();
         expect(result.current.recipes).toBe(mockRecipes);
-    })
+    });
 
     it('should handle fetch failure', async () => {
         const errorMessage = 'Failed to fetch recipes';
@@ -158,12 +166,12 @@ describe('useFetchRecipes', () => {
 
         await act(async () => {
             result.current.fetchRecipes();
-        })
+        });
 
         expect(result.current.loading).toBeFalsy();
         expect(result.current.error).toBe(errorMessage);
         expect(result.current.recipes).toStrictEqual([]);
-    })
+    });
 
     it('should set loading state when fetching', async () => {
         const deferredGet = deferred<{ data: Recipe[] }>();
@@ -174,7 +182,7 @@ describe('useFetchRecipes', () => {
 
         await act(async () => {
             result.current.fetchRecipes();
-        })
+        });
 
         expect(result.current.loading).toBeTruthy();
         expect(result.current.error).toBeNull();
@@ -182,7 +190,7 @@ describe('useFetchRecipes', () => {
 
         await act(async () => {
             deferredGet.resolve({ data: mockRecipes });
-        })
+        });
 
         expect(result.current.loading).toBeFalsy();
         expect(result.current.error).toBeNull();
@@ -196,23 +204,28 @@ describe('useFetchRecipes', () => {
 
         await act(async () => {
             result.current.fetchRecipes();
-        })
+        });
 
         mockedApi.get.mockRejectedValueOnce(new Error('Failed'));
 
         await act(async () => {
             result.current.fetchRecipes();
-        })
+        });
 
         expect(result.current.error).toBe('Failed');
         expect(result.current.recipes).toBe(mockRecipes);
         expect(result.current.loading).toBeFalsy();
-    })
-})
+    });
+});
 
 describe('useFetchRecipe', () => {
-    const mockRecipe: Recipe =
-        {id: BigInt(0), name: "Test Recipe 1", method: "Test Method 1", servings: 4, ingredientQuantities: []};
+    const mockRecipe: Recipe = {
+        id: BigInt(0),
+        name: 'Test Recipe 1',
+        method: 'Test Method 1',
+        servings: 4,
+        ingredientQuantities: [],
+    };
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -223,7 +236,7 @@ describe('useFetchRecipe', () => {
         expect(result.current.error).toBeNull();
         expect(result.current.loading).toBeFalsy();
         expect(result.current.recipe).toBeNull();
-    })
+    });
 
     it('should fetch recipe on mount', async () => {
         mockedApi.get.mockResolvedValueOnce({ data: mockRecipe });
@@ -232,12 +245,12 @@ describe('useFetchRecipe', () => {
 
         await act(async () => {
             result.current.fetchRecipe(1);
-        })
+        });
 
         expect(result.current.loading).toBeFalsy();
         expect(result.current.error).toBeNull();
         expect(result.current.recipe).toBe(mockRecipe);
-    })
+    });
 
     it('should handle fetch failure', async () => {
         const errorMessage = 'Failed to fetch recipe';
@@ -247,12 +260,12 @@ describe('useFetchRecipe', () => {
 
         await act(async () => {
             result.current.fetchRecipe(1);
-        })
+        });
 
         expect(result.current.loading).toBeFalsy();
         expect(result.current.error).toBe(errorMessage);
         expect(result.current.recipe).toBeNull();
-    })
+    });
 
     it('should set loading state when fetching', async () => {
         const deferredGet = deferred<{ data: Recipe }>();
@@ -263,7 +276,7 @@ describe('useFetchRecipe', () => {
 
         await act(async () => {
             result.current.fetchRecipe(1);
-        })
+        });
 
         expect(result.current.loading).toBeTruthy();
         expect(result.current.error).toBeNull();
@@ -271,7 +284,7 @@ describe('useFetchRecipe', () => {
 
         await act(async () => {
             deferredGet.resolve({ data: mockRecipe });
-        })
+        });
 
         expect(result.current.loading).toBeFalsy();
         expect(result.current.error).toBeNull();
@@ -285,24 +298,22 @@ describe('useFetchRecipe', () => {
 
         await act(async () => {
             result.current.fetchRecipe(1);
-        })
+        });
 
         mockedApi.get.mockRejectedValueOnce(new Error('Failed'));
 
         await act(async () => {
             result.current.fetchRecipe(1);
-        })
+        });
 
         expect(result.current.error).toBe('Failed');
         expect(result.current.recipe).toBe(mockRecipe);
         expect(result.current.loading).toBeFalsy();
-    })
-})
+    });
+});
 
 describe('useFetchUnits', () => {
-
-    const mockUnitJson: Unit[] =
-        [{id: BigInt(0), name: "gram", abbreviation: "g", base: null, baseFactor: 0}]
+    const mockUnitJson: Unit[] = [{ id: BigInt(0), name: 'gram', abbreviation: 'g', base: null, baseFactor: 0 }];
     const mockUnits: Units = new Units(mockUnitJson);
 
     beforeEach(() => {
@@ -314,7 +325,7 @@ describe('useFetchUnits', () => {
         expect(result.current.unitError).toBeNull();
         expect(result.current.unitLoading).toBeFalsy();
         expect(result.current.units).toBeUndefined();
-    })
+    });
 
     it('should fetch recipes on mount', async () => {
         mockedApi.get.mockResolvedValueOnce({ data: mockUnitJson });
@@ -323,12 +334,12 @@ describe('useFetchUnits', () => {
 
         await act(async () => {
             result.current.fetchUnits();
-        })
+        });
 
         expect(result.current.unitLoading).toBeFalsy();
         expect(result.current.unitError).toBeNull();
         expect(result.current.units).toEqual(mockUnits);
-    })
+    });
 
     it('should handle fetch failure', async () => {
         const errorMessage = 'Failed to fetch units';
@@ -338,12 +349,12 @@ describe('useFetchUnits', () => {
 
         await act(async () => {
             result.current.fetchUnits();
-        })
+        });
 
         expect(result.current.unitLoading).toBeFalsy();
         expect(result.current.unitError).toBe(errorMessage);
         expect(result.current.units).toBeUndefined();
-    })
+    });
 
     it('should set loading state when fetching', async () => {
         const deferredGet = deferred<{ data: Unit[] }>();
@@ -354,7 +365,7 @@ describe('useFetchUnits', () => {
 
         await act(async () => {
             result.current.fetchUnits();
-        })
+        });
 
         expect(result.current.unitLoading).toBeTruthy();
         expect(result.current.unitError).toBeNull();
@@ -362,7 +373,7 @@ describe('useFetchUnits', () => {
 
         await act(async () => {
             deferredGet.resolve({ data: mockUnitJson });
-        })
+        });
 
         expect(result.current.unitLoading).toBeFalsy();
         expect(result.current.unitError).toBeNull();
@@ -376,32 +387,32 @@ describe('useFetchUnits', () => {
 
         await act(async () => {
             result.current.fetchUnits();
-        })
+        });
 
         mockedApi.get.mockRejectedValueOnce(new Error('Failed'));
 
         await act(async () => {
             result.current.fetchUnits();
-        })
+        });
 
         expect(result.current.unitError).toBe('Failed');
         expect(result.current.units).toEqual(mockUnits);
         expect(result.current.unitLoading).toBeFalsy();
-    })
-})
+    });
+});
 
 describe('useUpdateRecipe', () => {
     const mockRecipe: Recipe = {
         id: BigInt(1),
-        name: "Test Recipe",
-        method: "Test Method",
+        name: 'Test Recipe',
+        method: 'Test Method',
         servings: 4,
-        ingredientQuantities: []
+        ingredientQuantities: [],
     };
 
     const mockUpdatedRecipe: Recipe = {
         ...mockRecipe,
-        name: "Updated Recipe",
+        name: 'Updated Recipe',
     };
 
     beforeEach(() => {
@@ -473,8 +484,13 @@ describe('useUpdateRecipe', () => {
 });
 
 describe('useFetchIngredients', () => {
-    const mockIngredients: Ingredient[] =
-        [{id: BigInt(0), name: "boiled carp", defaultUnit: {id: BigInt(0), name: "gram", abbreviation: "g", base: null, baseFactor: 0}}];
+    const mockIngredients: Ingredient[] = [
+        {
+            id: BigInt(0),
+            name: 'boiled carp',
+            defaultUnit: { id: BigInt(0), name: 'gram', abbreviation: 'g', base: null, baseFactor: 0 },
+        },
+    ];
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -485,7 +501,7 @@ describe('useFetchIngredients', () => {
         expect(result.current.ingredientError).toBeNull();
         expect(result.current.ingredientLoading).toBeFalsy();
         expect(result.current.allIngredients).toStrictEqual([]);
-    })
+    });
 
     it('should fetch ingredients on mount', async () => {
         mockedApi.get.mockResolvedValueOnce({ data: mockIngredients });
@@ -494,12 +510,12 @@ describe('useFetchIngredients', () => {
 
         await act(async () => {
             result.current.fetchIngredients();
-        })
+        });
 
         expect(result.current.ingredientLoading).toBeFalsy();
         expect(result.current.ingredientError).toBeNull();
         expect(result.current.allIngredients).toBe(mockIngredients);
-    })
+    });
 
     it('should handle fetch failure', async () => {
         const errorMessage = 'Failed to fetch ingredients';
@@ -509,12 +525,12 @@ describe('useFetchIngredients', () => {
 
         await act(async () => {
             result.current.fetchIngredients();
-        })
+        });
 
         expect(result.current.ingredientLoading).toBeFalsy();
         expect(result.current.ingredientError).toBe(errorMessage);
         expect(result.current.allIngredients).toStrictEqual([]);
-    })
+    });
 
     it('should set loading state when fetching', async () => {
         const deferredGet = deferred<{ data: Ingredient[] }>();
@@ -525,7 +541,7 @@ describe('useFetchIngredients', () => {
 
         await act(async () => {
             result.current.fetchIngredients();
-        })
+        });
 
         expect(result.current.ingredientLoading).toBeTruthy();
         expect(result.current.ingredientError).toBeNull();
@@ -533,7 +549,7 @@ describe('useFetchIngredients', () => {
 
         await act(async () => {
             deferredGet.resolve({ data: mockIngredients });
-        })
+        });
 
         expect(result.current.ingredientLoading).toBeFalsy();
         expect(result.current.ingredientError).toBeNull();
@@ -547,19 +563,19 @@ describe('useFetchIngredients', () => {
 
         await act(async () => {
             result.current.fetchIngredients();
-        })
+        });
 
         mockedApi.get.mockRejectedValueOnce(new Error('Failed'));
 
         await act(async () => {
             result.current.fetchIngredients();
-        })
+        });
 
         expect(result.current.ingredientError).toBe('Failed');
         expect(result.current.allIngredients).toBe(mockIngredients);
         expect(result.current.ingredientLoading).toBeFalsy();
-    })
-})
+    });
+});
 
 describe('useDeleteRecipe', () => {
     beforeEach(() => {
@@ -627,4 +643,4 @@ describe('useDeleteRecipe', () => {
 
         expect(result.current.loading).toBeFalsy();
     });
-})
+});

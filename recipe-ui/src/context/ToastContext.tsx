@@ -2,14 +2,14 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useReduce
 
 type Toast = { message: string; type: 'success' | 'error' } | null;
 
-type ToastAction =
-    | { type: 'show'; message: string; toastType: 'success' | 'error' }
-    | { type: 'dismiss' };
+type ToastAction = { type: 'show'; message: string; toastType: 'success' | 'error' } | { type: 'dismiss' };
 
 function toastReducer(_: Toast, action: ToastAction): Toast {
     switch (action.type) {
-        case 'show': return { message: action.message, type: action.toastType };
-        case 'dismiss': return null;
+        case 'show':
+            return { message: action.message, type: action.toastType };
+        case 'dismiss':
+            return null;
     }
 }
 
@@ -41,8 +41,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <ToastContext.Provider value={{ showToast, dismissToast }}>
             {children}
             {toast && (
-                <div className={`fixed bottom-6 right-6 z-[200] flex items-center gap-4 px-5 py-4 rounded-xl shadow-xl text-white text-sm font-medium max-w-sm
-                    ${toast.type === 'success' ? 'bg-mid' : 'bg-red-600'}`}>
+                <div
+                    className={`fixed bottom-6 right-6 z-[200] flex items-center gap-4 px-5 py-4 rounded-xl shadow-xl text-white text-sm font-medium max-w-sm
+                    ${toast.type === 'success' ? 'bg-mid' : 'bg-red-600'}`}
+                >
                     <span className="flex-1">{toast.message}</span>
                     <button
                         aria-label="Dismiss"

@@ -21,7 +21,12 @@ function ImportRecipePage() {
     const imgRef = useRef<HTMLImageElement>(null);
 
     const { importDraft: urlDraft, error: urlError, loading: urlLoading, importRecipe } = useImportRecipe();
-    const { importDraft: imageDraft, error: imageError, loading: imageLoading, importRecipeFromImage } = useImportRecipeFromImage();
+    const {
+        importDraft: imageDraft,
+        error: imageError,
+        loading: imageLoading,
+        importRecipeFromImage,
+    } = useImportRecipeFromImage();
 
     if (urlDraft) return <ImportPreviewForm draft={urlDraft} />;
     if (imageDraft) return <ImportPreviewForm draft={imageDraft} />;
@@ -70,21 +75,24 @@ function ImportRecipePage() {
             completedCrop.y * scaleY,
             completedCrop.width * scaleX,
             completedCrop.height * scaleY,
-            0, 0,
+            0,
+            0,
             canvas.width,
-            canvas.height
+            canvas.height,
         );
 
-        canvas.toBlob(blob => {
-            if (blob) importRecipeFromImage(blob);
-        }, 'image/jpeg', 0.92);
+        canvas.toBlob(
+            (blob) => {
+                if (blob) importRecipeFromImage(blob);
+            },
+            'image/jpeg',
+            0.92,
+        );
     };
 
     const tabClass = (tab: Tab) =>
         `px-4 py-2 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
-            activeTab === tab
-                ? 'border-mid text-mid'
-                : 'border-transparent text-gray-400 hover:text-dark'
+            activeTab === tab ? 'border-mid text-mid' : 'border-transparent text-gray-400 hover:text-dark'
         }`;
 
     return (
@@ -103,7 +111,10 @@ function ImportRecipePage() {
             {activeTab === 'url' && (
                 <form onSubmit={handleUrlSubmit} className="flex flex-col gap-4 max-w-lg">
                     <div className="flex flex-col gap-2">
-                        <label htmlFor="recipe-url" className="text-xs font-semibold uppercase tracking-widest text-mid">
+                        <label
+                            htmlFor="recipe-url"
+                            className="text-xs font-semibold uppercase tracking-widest text-mid"
+                        >
                             Recipe URL
                         </label>
                         <input
@@ -162,11 +173,7 @@ function ImportRecipePage() {
                             <p className="text-xs font-semibold uppercase tracking-widest text-mid">
                                 Drag to crop the recipe
                             </p>
-                            <ReactCrop
-                                crop={crop}
-                                onChange={setCrop}
-                                onComplete={setCompletedCrop}
-                            >
+                            <ReactCrop crop={crop} onChange={setCrop} onComplete={setCompletedCrop}>
                                 <img
                                     ref={imgRef}
                                     src={capturedImage}

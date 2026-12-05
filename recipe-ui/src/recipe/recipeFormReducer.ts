@@ -41,7 +41,10 @@ export function formReducer(state: FormState, action: FormAction): FormState {
         case 'remove_ingredient':
             return { ...state, ingredients: state.ingredients.filter((_, i) => i !== action.index) };
         case 'update_ingredient':
-            return { ...state, ingredients: state.ingredients.map((iq, i) => i === action.index ? action.ingredient : iq) };
+            return {
+                ...state,
+                ingredients: state.ingredients.map((iq, i) => (i === action.index ? action.ingredient : iq)),
+            };
         case 'saved':
             return { ...initialState };
         case 'load_recipe':

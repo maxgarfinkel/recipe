@@ -1,6 +1,6 @@
-import {JsonUnit} from "../Types.ts";
+import { JsonUnit } from '../Types.ts';
 
-export class Unit implements JsonUnit{
+export class Unit implements JsonUnit {
     id!: bigint;
     name!: string;
     abbreviation!: string;

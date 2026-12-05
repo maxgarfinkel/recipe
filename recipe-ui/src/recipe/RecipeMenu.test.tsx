@@ -44,8 +44,18 @@ const appleCrumble: Recipe = {
     servings: 4,
     method: '',
     ingredientQuantities: [
-        { id: BigInt(1), quantity: 200, unit: mockUnit, ingredient: { id: BigInt(1), name: 'apple', defaultUnit: mockUnit } },
-        { id: BigInt(2), quantity: 100, unit: mockUnit, ingredient: { id: BigInt(2), name: 'flour', defaultUnit: mockUnit } },
+        {
+            id: BigInt(1),
+            quantity: 200,
+            unit: mockUnit,
+            ingredient: { id: BigInt(1), name: 'apple', defaultUnit: mockUnit },
+        },
+        {
+            id: BigInt(2),
+            quantity: 100,
+            unit: mockUnit,
+            ingredient: { id: BigInt(2), name: 'flour', defaultUnit: mockUnit },
+        },
     ],
 };
 
@@ -63,7 +73,12 @@ const zucchiniSoup: Recipe = {
     servings: 1,
     method: '',
     ingredientQuantities: [
-        { id: BigInt(3), quantity: 1, unit: mockUnit, ingredient: { id: BigInt(3), name: 'zucchini', defaultUnit: mockUnit } },
+        {
+            id: BigInt(3),
+            quantity: 1,
+            unit: mockUnit,
+            ingredient: { id: BigInt(3), name: 'zucchini', defaultUnit: mockUnit },
+        },
     ],
 };
 
@@ -152,8 +167,7 @@ describe('RecipeMenu', () => {
         it('links each recipe to its detail page', () => {
             setupHooks({ recipes: [appleCrumble] });
             render(<RecipeMenu />, { wrapper: Wrapper });
-            expect(screen.getByRole('link', { name: /apple crumble/i }))
-                .toHaveAttribute('href', '/recipe/1');
+            expect(screen.getByRole('link', { name: /apple crumble/i })).toHaveAttribute('href', '/recipe/1');
         });
 
         it('shows plural "servings" for a recipe with multiple servings', () => {
@@ -192,11 +206,10 @@ describe('RecipeMenu', () => {
             setupHooks({ recipes: [zucchiniSoup, appleCrumble, spaghettiBoloognese] }); // Z, A, S
             render(<RecipeMenu />, { wrapper: Wrapper });
 
-            const recipeLinks = screen.getAllByRole('link')
-                .filter(el => {
-                    const href = el.getAttribute('href');
-                    return href?.startsWith('/recipe/') && !href?.endsWith('/edit');
-                });
+            const recipeLinks = screen.getAllByRole('link').filter((el) => {
+                const href = el.getAttribute('href');
+                return href?.startsWith('/recipe/') && !href?.endsWith('/edit');
+            });
 
             expect(recipeLinks[0]).toHaveTextContent('Apple Crumble');
             expect(recipeLinks[1]).toHaveTextContent('Spaghetti Bolognese');

@@ -1,4 +1,4 @@
-import {AppAuth, AppAuthContext} from './AppAuth.ts';
+import { AppAuth, AppAuthContext } from './AppAuth.ts';
 
 /**
  * Dev-only login bypass: always logged in, sending the token the backend accepts under its dev/e2e profile
@@ -15,6 +15,6 @@ const devAuth: AppAuth = Object.freeze({
     getAccessToken: () => Promise.resolve(DEV_TOKEN),
 });
 
-export function DevAuthProvider({children}: { children: React.ReactNode }) {
+export function DevAuthProvider({ children }: { children: React.ReactNode }) {
     return <AppAuthContext.Provider value={devAuth}>{children}</AppAuthContext.Provider>;
 }

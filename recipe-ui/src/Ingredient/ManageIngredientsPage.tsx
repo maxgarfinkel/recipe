@@ -40,8 +40,7 @@ function AliasSection({ ingredientId }: AliasSectionProps) {
 
     if (aliasLoading) return <p className="px-6 py-2 text-sm text-gray-400">Loading aliases...</p>;
     if (aliasError) return <p className="px-6 py-2 text-sm text-red-500">Error: {aliasError}</p>;
-    if (!aliases || aliases.length === 0)
-        return <p className="px-6 py-2 text-sm text-gray-400">No aliases.</p>;
+    if (!aliases || aliases.length === 0) return <p className="px-6 py-2 text-sm text-gray-400">No aliases.</p>;
 
     return (
         <div className="px-6 py-2 space-y-1">
@@ -98,16 +97,16 @@ function IngredientRow({ ingredient, units, onSaved }: IngredientRowProps) {
             <div className="flex items-center gap-3 py-3 px-4 border-b border-gray-100">
                 <input
                     value={name}
-                    onChange={e => setName(e.target.value)}
+                    onChange={(e) => setName(e.target.value)}
                     className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-dark focus:outline-none focus:ring-2 focus:ring-mid"
                 />
                 <select
                     value={unitId}
-                    onChange={e => setUnitId(e.target.value)}
+                    onChange={(e) => setUnitId(e.target.value)}
                     className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-dark focus:outline-none focus:ring-2 focus:ring-mid bg-white"
                 >
                     <option value="">No default unit</option>
-                    {units.units.map(u => (
+                    {units.units.map((u) => (
                         <option key={u.id.toString()} value={u.id.toString()}>
                             {u.name}
                         </option>
@@ -120,7 +119,7 @@ function IngredientRow({ ingredient, units, onSaved }: IngredientRowProps) {
                     Save
                 </button>
                 <button
-                    onClick={() => setExpanded(e => !e)}
+                    onClick={() => setExpanded((e) => !e)}
                     aria-label={expanded ? 'Collapse aliases' : 'Expand aliases'}
                     className="px-3 py-1.5 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 transition-colors cursor-pointer"
                 >
@@ -174,7 +173,7 @@ export default function ManageIngredientsPage() {
 
             {units && ingredientPage && ingredientPage.content.length > 0 && (
                 <div className="border border-gray-200 rounded-xl overflow-hidden">
-                    {ingredientPage.content.map(ingredient => (
+                    {ingredientPage.content.map((ingredient) => (
                         <IngredientRow
                             key={ingredient.id!.toString()}
                             ingredient={ingredient}
@@ -188,7 +187,7 @@ export default function ManageIngredientsPage() {
             {ingredientPage && totalPages > 1 && (
                 <div className="flex items-center justify-center gap-4 mt-6">
                     <button
-                        onClick={() => setCurrentPage(p => p - 1)}
+                        onClick={() => setCurrentPage((p) => p - 1)}
                         disabled={currentPage === 0}
                         className="px-4 py-2 border border-gray-200 rounded-lg text-sm disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-default"
                     >
@@ -198,7 +197,7 @@ export default function ManageIngredientsPage() {
                         Page {currentPage + 1} of {totalPages}
                     </span>
                     <button
-                        onClick={() => setCurrentPage(p => p + 1)}
+                        onClick={() => setCurrentPage((p) => p + 1)}
                         disabled={currentPage >= totalPages - 1}
                         className="px-4 py-2 border border-gray-200 rounded-lg text-sm disabled:opacity-40 hover:bg-gray-50 transition-colors cursor-pointer disabled:cursor-default"
                     >

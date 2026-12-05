@@ -1,13 +1,12 @@
-import {useFetchRecipes} from "../apiHooks.ts";
-import "./RecipeMenu.css";
-import {Link} from "react-router-dom";
-import {useEffect} from "react";
-import {useToast} from "../context/ToastContext.tsx";
+import { useFetchRecipes } from '../apiHooks.ts';
+import './RecipeMenu.css';
+import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useToast } from '../context/ToastContext.tsx';
 
 function RecipeMenu() {
-
-    const {recipes, loading, error, fetchRecipes} = useFetchRecipes();
-    const {showToast} = useToast();
+    const { recipes, loading, error, fetchRecipes } = useFetchRecipes();
+    const { showToast } = useToast();
 
     useEffect(() => {
         fetchRecipes();
@@ -40,7 +39,7 @@ function RecipeMenu() {
 
             {sorted.length > 0 && (
                 <div className="divide-y divide-gray-100">
-                    {sorted.map(recipe => (
+                    {sorted.map((recipe) => (
                         <div
                             key={String(recipe.id)}
                             className="flex items-center justify-between py-4 px-3 -mx-3 rounded-lg group hover:bg-gray-50 transition-colors"
@@ -52,7 +51,11 @@ function RecipeMenu() {
                                 <span className="text-xs text-gray-400">
                                     {recipe.servings} serving{recipe.servings !== 1 ? 's' : ''}
                                     {recipe.ingredientQuantities.length > 0 && (
-                                        <> · {recipe.ingredientQuantities.length} ingredient{recipe.ingredientQuantities.length !== 1 ? 's' : ''}</>
+                                        <>
+                                            {' '}
+                                            · {recipe.ingredientQuantities.length} ingredient
+                                            {recipe.ingredientQuantities.length !== 1 ? 's' : ''}
+                                        </>
                                     )}
                                 </span>
                             </Link>

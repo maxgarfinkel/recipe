@@ -10,7 +10,7 @@ vi.mock('../../api', () => ({
         post: vi.fn(),
         put: vi.fn(),
         delete: vi.fn(),
-    }
+    },
 }));
 
 import api from '../../api';
