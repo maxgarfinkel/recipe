@@ -23,6 +23,8 @@ public class IngredientQuantity {
     @JoinColumn(name = "unit_id")
     private Unit unit;
 
+    // V2 made the column DECIMAL (Postgres numeric); a plain double would map to float8 and fail ddl-auto=validate.
+    @Column(columnDefinition = "numeric")
     private double quantity;
 
     public IngredientQuantity(Recipe recipe, Ingredient ingredient, Unit unit, double quantity) {

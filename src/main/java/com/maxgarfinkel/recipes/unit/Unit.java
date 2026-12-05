@@ -17,7 +17,8 @@ public class Unit {
     @JoinColumn(name = "base")
     private Unit base;
 
-    @Column(name = "basefactor")
+    // V1 made the column DECIMAL (Postgres numeric); a plain Double would map to float8 and fail ddl-auto=validate.
+    @Column(name = "basefactor", columnDefinition = "numeric")
     private Double baseFactor;
 
     public UnitDto toDto() {

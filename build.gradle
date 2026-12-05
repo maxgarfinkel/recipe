@@ -54,6 +54,7 @@ dependencies {
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.assertj:assertj-core:3.26.3'
     testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
 
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
@@ -121,10 +122,11 @@ tasks.withType(JavaCompile).configureEach {
     }
 }
 
-// Backend tests are split by the @Tag("db") marker (added by @PostgresTest):
-//   test            - no database, no Docker (what `make check` runs)
-//   integrationTest - @PostgresTest classes, against a Testcontainers Postgres (needs Docker)
-// `make test` runs both.
+// Backend tests are split by tag:
+//   test             - no database, no Docker (what `make check` runs)
+//   integrationTest  - @PostgresTest classes (@Tag("db")), against a Testcontainers Postgres (needs Docker)
+//   architectureTest - ArchUnit rules (@Tag("architecture")); frozen violations in src/test/resources/archunit_store
+// `make check` runs test and architectureTest; `make test` runs all three.
 //
 // Guard: every test JVM gets a datasource URL that can't resolve. @PostgresTest overrides it with the
 // container's URL; a DB test that forgets the annotation fails fast instead of reaching the dev database.
@@ -137,7 +139,7 @@ tasks.withType(Test).configureEach {
 tasks.named('test') {
     description = 'Runs backend tests that need no database (excludes @Tag("db")).'
     useJUnitPlatform {
-        excludeTags 'db'
+        excludeTags 'db', 'architecture'
     }
 }
 
@@ -150,6 +152,23 @@ tasks.register('integrationTest', Test) {
     useJUnitPlatform {
         includeTags 'db'
     }
+}
+
+tasks.register('architectureTest', Test) {
+    description = 'Runs the ArchUnit architecture rules (@Tag("architecture")). No database needed.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'architecture'
+    }
+    // Creating a store entry for a newly frozen rule: ./gradlew architectureTest -ParchunitCreateStore
+    if (providers.gradleProperty('archunitCreateStore').isPresent()) {
+        systemProperty 'archunit.freeze.store.default.allowStoreCreation', 'true'
+        outputs.upToDateWhen { false }
+    }
+    // Not part of either JaCoCo report: the rules read bytecode, they don't run the app.
+    jacoco { enabled = false }
 }
 
 // Formatting: `./gradlew spotlessCheck` (in `make check`) fails on unformatted Java; `./gradlew spotlessApply` fixes it.

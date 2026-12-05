@@ -21,7 +21,7 @@ help: ## List targets
 doctor: ## Check Java, Node and the Docker daemon
 	@scripts/harness/doctor.sh
 
-check: ## Fast checks, no Docker needed: frontend lint, types, unit tests, bundle check; backend compile + non-DB tests
+check: ## Fast checks, no Docker needed: frontend lint, types, unit tests, bundle check, architecture; backend format, compile, non-DB tests, architecture
 	@echo "make check  (logs in build/logs/)"
 	@failed=0; \
 	$(MAKE) --no-print-directory check-frontend || failed=1; \
@@ -29,20 +29,24 @@ check: ## Fast checks, no Docker needed: frontend lint, types, unit tests, bundl
 	if [ $$failed -eq 0 ]; then echo "check: PASS"; else echo "check: FAIL (see logs above)"; fi; \
 	exit $$failed
 
-check-frontend: $(UI_DEPS) ## Frontend lint, type check, unit tests and the no-dev-auth bundle check
+check-frontend: $(UI_DEPS) ## Frontend lint, type check, unit tests, the no-dev-auth bundle check and dependency rules
 	@failed=0; \
 	$(STEP) frontend-lint         $(NPM) run lint        || failed=1; \
 	$(STEP) frontend-typecheck    $(NPM) run typecheck   || failed=1; \
 	$(STEP) frontend-test         $(NPM) test            || failed=1; \
 	$(STEP) frontend-bundle-check $(NPM) run test:bundle || failed=1; \
+	$(STEP) frontend-architecture $(NPM) run arch        || failed=1; \
+	scripts/harness/arch-baseline.sh frontend; \
 	exit $$failed
 
-check-backend: ## Backend format, compile (-Xlint, Error Prone, NullAway), non-DB tests and their coverage minimum
+check-backend: ## Backend format, compile (-Xlint, Error Prone, NullAway), non-DB tests, coverage minimum, ArchUnit rules
 	@failed=0; \
-	$(STEP) backend-format    $(GRADLE) spotlessCheck                    || failed=1; \
-	$(STEP) backend-compile   $(GRADLE) compileJava compileTestJava      || failed=1; \
-	$(STEP) backend-unit-test $(GRADLE) test                             || failed=1; \
-	$(STEP) backend-coverage  $(GRADLE) jacocoTestReport jacocoTestCoverageVerification || failed=1; \
+	$(STEP) backend-format       $(GRADLE) spotlessCheck                 || failed=1; \
+	$(STEP) backend-compile      $(GRADLE) compileJava compileTestJava   || failed=1; \
+	$(STEP) backend-unit-test    $(GRADLE) test                          || failed=1; \
+	$(STEP) backend-coverage     $(GRADLE) jacocoTestReport jacocoTestCoverageVerification || failed=1; \
+	$(STEP) backend-architecture $(GRADLE) architectureTest              || failed=1; \
+	scripts/harness/arch-baseline.sh backend; \
 	exit $$failed
 
 java-warnings: ## List the backend's baselined static-analysis hits (the V3 work list); never fails on them
@@ -59,6 +63,7 @@ test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-b
 	$(STEP) frontend-test            $(NPM) test                 || failed=1; \
 	$(STEP) frontend-bundle-check    $(NPM) run test:bundle      || failed=1; \
 	$(STEP) backend-unit-test        $(GRADLE) test              || failed=1; \
+	$(STEP) backend-architecture     $(GRADLE) architectureTest  || failed=1; \
 	$(STEP) backend-integration-test $(GRADLE) integrationTest   || failed=1; \
 	$(STEP) backend-coverage-all     $(GRADLE) jacocoAllReport jacocoAllCoverageVerification || failed=1; \
 	if [ $$failed -eq 0 ]; then echo "test: PASS"; else echo "test: FAIL (see logs above)"; fi; \

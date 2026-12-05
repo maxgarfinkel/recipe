@@ -1,0 +1,164 @@
+Cycle detected: Slice (root) -> \
+                Slice ingredient -> \
+                Slice (root)\
+  1. Dependencies of Slice (root)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleDuplicateIngredient(com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException)> has annotation member of type <com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleDuplicateIngredient(com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException)> has parameter of type <com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleDuplicateIngredient(com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException)> calls method <com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException.getMessage()> in (ControllerAdvice.java:29)\
+  2. Dependencies of Slice ingredient\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientController.page(int, int)> has return type <com.maxgarfinkel.recipes.PageResponse> in (IngredientController.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.getPageAsDto(int, int)> has return type <com.maxgarfinkel.recipes.PageResponse> in (IngredientService.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.getPageAsDto(int, int)> calls method <com.maxgarfinkel.recipes.PageResponse.of(org.springframework.data.domain.Page)> in (IngredientService.java:23)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.findByIngredientId(java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (IngredientAliasService.java:47)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.delete(java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (IngredientAliasService.java:55)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.update(java.lang.Long, java.lang.String, java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (IngredientService.java:58)
+Cycle detected: Slice (root) -> \
+                Slice ingredient -> \
+                Slice unit -> \
+                Slice (root)\
+  1. Dependencies of Slice (root)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleDuplicateIngredient(com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException)> has annotation member of type <com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleDuplicateIngredient(com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException)> has parameter of type <com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleDuplicateIngredient(com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException)> calls method <com.maxgarfinkel.recipes.ingredient.DuplicateIngredientException.getMessage()> in (ControllerAdvice.java:29)\
+  2. Dependencies of Slice ingredient\
+    - Constructor <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.<init>(com.maxgarfinkel.recipes.ingredient.IngredientAliasRepository, com.maxgarfinkel.recipes.ingredient.IngredientRepository, com.maxgarfinkel.recipes.unit.UnitService)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitService> in (IngredientAliasService.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.ingredient.IngredientDto.<init>(java.lang.String, java.lang.Long, com.maxgarfinkel.recipes.unit.UnitDto)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitDto> in (IngredientDto.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.ingredient.IngredientService.<init>(com.maxgarfinkel.recipes.ingredient.IngredientRepository, com.maxgarfinkel.recipes.unit.UnitService)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitService> in (IngredientService.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.Ingredient.defaultUnit> has type <com.maxgarfinkel.recipes.unit.Unit> in (Ingredient.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.IngredientAlias.unit> has type <com.maxgarfinkel.recipes.unit.Unit> in (IngredientAlias.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.unitService> has type <com.maxgarfinkel.recipes.unit.UnitService> in (IngredientAliasService.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.IngredientDto.defaultUnit> has type <com.maxgarfinkel.recipes.unit.UnitDto> in (IngredientDto.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.IngredientService.unitService> has type <com.maxgarfinkel.recipes.unit.UnitService> in (IngredientService.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.Ingredient.getDefaultUnit()> has return type <com.maxgarfinkel.recipes.unit.Unit> in (Ingredient.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.Ingredient.setDefaultUnit(com.maxgarfinkel.recipes.unit.Unit)> has parameter of type <com.maxgarfinkel.recipes.unit.Unit> in (Ingredient.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.getUnit()> has return type <com.maxgarfinkel.recipes.unit.Unit> in (IngredientAlias.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.setUnit(com.maxgarfinkel.recipes.unit.Unit)> has parameter of type <com.maxgarfinkel.recipes.unit.Unit> in (IngredientAlias.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientDto.getDefaultUnit()> has return type <com.maxgarfinkel.recipes.unit.UnitDto> in (IngredientDto.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientDto.getUnitId()> calls method <com.maxgarfinkel.recipes.unit.UnitDto.getId()> in (IngredientDto.java:14)\
+    - Method <com.maxgarfinkel.recipes.ingredient.Ingredient.toDto()> calls method <com.maxgarfinkel.recipes.unit.Unit.toDto()> in (Ingredient.java:26)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.save(java.lang.String, java.lang.Long, java.lang.Long)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> in (IngredientAliasService.java:29)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.toDto()> calls method <com.maxgarfinkel.recipes.unit.Unit.getId()> in (IngredientAlias.java:35)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.save(java.lang.String, java.lang.Long, java.lang.Long)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> in (IngredientAliasService.java:36)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.create(java.lang.String, java.lang.Long)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> in (IngredientService.java:37)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.update(java.lang.Long, java.lang.String, java.lang.Long)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> in (IngredientService.java:55)\
+  3. Dependencies of Slice unit\
+    - Method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (UnitService.java:21)
+Cycle detected: Slice (root) -> \
+                Slice recipe.importing -> \
+                Slice ingredient -> \
+                Slice (root)\
+  1. Dependencies of Slice (root)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> has annotation member of type <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> has parameter of type <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> calls method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException.getMessage()> in (ControllerAdvice.java:22)\
+  2. Dependencies of Slice recipe.importing\
+    - Constructor <com.maxgarfinkel.recipes.recipe.importing.ImportService.<init>(com.maxgarfinkel.recipes.recipe.importing.UrlFetcher, com.maxgarfinkel.recipes.recipe.importing.CompositeRecipeExtractor, com.maxgarfinkel.recipes.recipe.importing.VisionRecipeExtractor, com.maxgarfinkel.recipes.unit.UnitService, com.maxgarfinkel.recipes.ingredient.IngredientService, com.maxgarfinkel.recipes.ingredient.IngredientAliasService)> has parameter of type <com.maxgarfinkel.recipes.ingredient.IngredientAliasService> in (ImportService.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.recipe.importing.ImportService.<init>(com.maxgarfinkel.recipes.recipe.importing.UrlFetcher, com.maxgarfinkel.recipes.recipe.importing.CompositeRecipeExtractor, com.maxgarfinkel.recipes.recipe.importing.VisionRecipeExtractor, com.maxgarfinkel.recipes.unit.UnitService, com.maxgarfinkel.recipes.ingredient.IngredientService, com.maxgarfinkel.recipes.ingredient.IngredientAliasService)> has parameter of type <com.maxgarfinkel.recipes.ingredient.IngredientService> in (ImportService.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.<init>(com.maxgarfinkel.recipes.unit.UnitService, com.maxgarfinkel.recipes.ingredient.IngredientService)> has parameter of type <com.maxgarfinkel.recipes.ingredient.IngredientService> in (PromptBuilder.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.ImportService.ingredientAliasService> has type <com.maxgarfinkel.recipes.ingredient.IngredientAliasService> in (ImportService.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.ImportService.ingredientService> has type <com.maxgarfinkel.recipes.ingredient.IngredientService> in (ImportService.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.ingredientService> has type <com.maxgarfinkel.recipes.ingredient.IngredientService> in (PromptBuilder.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.resolvedIngredient> has type <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveAlias(java.lang.String, java.util.List)> has generic parameter type <java.util.List<com.maxgarfinkel.recipes.ingredient.IngredientAlias>> with type argument depending on <com.maxgarfinkel.recipes.ingredient.IngredientAlias> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveAlias(java.lang.String, java.util.List)> has return type <com.maxgarfinkel.recipes.ingredient.IngredientAlias> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveIngredient(java.lang.String, java.util.List)> has generic parameter type <java.util.List<com.maxgarfinkel.recipes.ingredient.IngredientDto>> with type argument depending on <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveIngredient(java.lang.String, java.util.List)> has return type <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.getResolvedIngredient()> has return type <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.setResolvedIngredient(com.maxgarfinkel.recipes.ingredient.IngredientDto)> has parameter of type <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.IngredientService.getAllAsDto()> in (ImportService.java:43)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.findAll()> in (ImportService.java:44)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.Ingredient.toDto()> in (ImportService.java:58)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.getIngredient()> in (ImportService.java:58)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.getUnit()> in (ImportService.java:59)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.buildIngredientsLine()> calls method <com.maxgarfinkel.recipes.ingredient.IngredientService.getAllAsDto()> in (PromptBuilder.java:64)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.buildIngredientsLine()> references method <com.maxgarfinkel.recipes.ingredient.IngredientDto.getName()> in (PromptBuilder.java:66)\
+    (3 further dependencies have been omitted...)\
+  3. Dependencies of Slice ingredient\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientController.page(int, int)> has return type <com.maxgarfinkel.recipes.PageResponse> in (IngredientController.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.getPageAsDto(int, int)> has return type <com.maxgarfinkel.recipes.PageResponse> in (IngredientService.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.getPageAsDto(int, int)> calls method <com.maxgarfinkel.recipes.PageResponse.of(org.springframework.data.domain.Page)> in (IngredientService.java:23)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.findByIngredientId(java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (IngredientAliasService.java:47)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.delete(java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (IngredientAliasService.java:55)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.update(java.lang.Long, java.lang.String, java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (IngredientService.java:58)
+Cycle detected: Slice (root) -> \
+                Slice recipe.importing -> \
+                Slice ingredient -> \
+                Slice unit -> \
+                Slice (root)\
+  1. Dependencies of Slice (root)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> has annotation member of type <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> has parameter of type <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> calls method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException.getMessage()> in (ControllerAdvice.java:22)\
+  2. Dependencies of Slice recipe.importing\
+    - Constructor <com.maxgarfinkel.recipes.recipe.importing.ImportService.<init>(com.maxgarfinkel.recipes.recipe.importing.UrlFetcher, com.maxgarfinkel.recipes.recipe.importing.CompositeRecipeExtractor, com.maxgarfinkel.recipes.recipe.importing.VisionRecipeExtractor, com.maxgarfinkel.recipes.unit.UnitService, com.maxgarfinkel.recipes.ingredient.IngredientService, com.maxgarfinkel.recipes.ingredient.IngredientAliasService)> has parameter of type <com.maxgarfinkel.recipes.ingredient.IngredientAliasService> in (ImportService.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.recipe.importing.ImportService.<init>(com.maxgarfinkel.recipes.recipe.importing.UrlFetcher, com.maxgarfinkel.recipes.recipe.importing.CompositeRecipeExtractor, com.maxgarfinkel.recipes.recipe.importing.VisionRecipeExtractor, com.maxgarfinkel.recipes.unit.UnitService, com.maxgarfinkel.recipes.ingredient.IngredientService, com.maxgarfinkel.recipes.ingredient.IngredientAliasService)> has parameter of type <com.maxgarfinkel.recipes.ingredient.IngredientService> in (ImportService.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.<init>(com.maxgarfinkel.recipes.unit.UnitService, com.maxgarfinkel.recipes.ingredient.IngredientService)> has parameter of type <com.maxgarfinkel.recipes.ingredient.IngredientService> in (PromptBuilder.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.ImportService.ingredientAliasService> has type <com.maxgarfinkel.recipes.ingredient.IngredientAliasService> in (ImportService.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.ImportService.ingredientService> has type <com.maxgarfinkel.recipes.ingredient.IngredientService> in (ImportService.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.ingredientService> has type <com.maxgarfinkel.recipes.ingredient.IngredientService> in (PromptBuilder.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.resolvedIngredient> has type <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveAlias(java.lang.String, java.util.List)> has generic parameter type <java.util.List<com.maxgarfinkel.recipes.ingredient.IngredientAlias>> with type argument depending on <com.maxgarfinkel.recipes.ingredient.IngredientAlias> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveAlias(java.lang.String, java.util.List)> has return type <com.maxgarfinkel.recipes.ingredient.IngredientAlias> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveIngredient(java.lang.String, java.util.List)> has generic parameter type <java.util.List<com.maxgarfinkel.recipes.ingredient.IngredientDto>> with type argument depending on <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveIngredient(java.lang.String, java.util.List)> has return type <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.getResolvedIngredient()> has return type <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.setResolvedIngredient(com.maxgarfinkel.recipes.ingredient.IngredientDto)> has parameter of type <com.maxgarfinkel.recipes.ingredient.IngredientDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.IngredientService.getAllAsDto()> in (ImportService.java:43)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.findAll()> in (ImportService.java:44)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.Ingredient.toDto()> in (ImportService.java:58)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.getIngredient()> in (ImportService.java:58)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.getUnit()> in (ImportService.java:59)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.buildIngredientsLine()> calls method <com.maxgarfinkel.recipes.ingredient.IngredientService.getAllAsDto()> in (PromptBuilder.java:64)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.buildIngredientsLine()> references method <com.maxgarfinkel.recipes.ingredient.IngredientDto.getName()> in (PromptBuilder.java:66)\
+    (3 further dependencies have been omitted...)\
+  3. Dependencies of Slice ingredient\
+    - Constructor <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.<init>(com.maxgarfinkel.recipes.ingredient.IngredientAliasRepository, com.maxgarfinkel.recipes.ingredient.IngredientRepository, com.maxgarfinkel.recipes.unit.UnitService)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitService> in (IngredientAliasService.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.ingredient.IngredientDto.<init>(java.lang.String, java.lang.Long, com.maxgarfinkel.recipes.unit.UnitDto)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitDto> in (IngredientDto.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.ingredient.IngredientService.<init>(com.maxgarfinkel.recipes.ingredient.IngredientRepository, com.maxgarfinkel.recipes.unit.UnitService)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitService> in (IngredientService.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.Ingredient.defaultUnit> has type <com.maxgarfinkel.recipes.unit.Unit> in (Ingredient.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.IngredientAlias.unit> has type <com.maxgarfinkel.recipes.unit.Unit> in (IngredientAlias.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.unitService> has type <com.maxgarfinkel.recipes.unit.UnitService> in (IngredientAliasService.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.IngredientDto.defaultUnit> has type <com.maxgarfinkel.recipes.unit.UnitDto> in (IngredientDto.java:0)\
+    - Field <com.maxgarfinkel.recipes.ingredient.IngredientService.unitService> has type <com.maxgarfinkel.recipes.unit.UnitService> in (IngredientService.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.Ingredient.getDefaultUnit()> has return type <com.maxgarfinkel.recipes.unit.Unit> in (Ingredient.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.Ingredient.setDefaultUnit(com.maxgarfinkel.recipes.unit.Unit)> has parameter of type <com.maxgarfinkel.recipes.unit.Unit> in (Ingredient.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.getUnit()> has return type <com.maxgarfinkel.recipes.unit.Unit> in (IngredientAlias.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.setUnit(com.maxgarfinkel.recipes.unit.Unit)> has parameter of type <com.maxgarfinkel.recipes.unit.Unit> in (IngredientAlias.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientDto.getDefaultUnit()> has return type <com.maxgarfinkel.recipes.unit.UnitDto> in (IngredientDto.java:0)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientDto.getUnitId()> calls method <com.maxgarfinkel.recipes.unit.UnitDto.getId()> in (IngredientDto.java:14)\
+    - Method <com.maxgarfinkel.recipes.ingredient.Ingredient.toDto()> calls method <com.maxgarfinkel.recipes.unit.Unit.toDto()> in (Ingredient.java:26)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.save(java.lang.String, java.lang.Long, java.lang.Long)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> in (IngredientAliasService.java:29)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAlias.toDto()> calls method <com.maxgarfinkel.recipes.unit.Unit.getId()> in (IngredientAlias.java:35)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientAliasService.save(java.lang.String, java.lang.Long, java.lang.Long)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> in (IngredientAliasService.java:36)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.create(java.lang.String, java.lang.Long)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> in (IngredientService.java:37)\
+    - Method <com.maxgarfinkel.recipes.ingredient.IngredientService.update(java.lang.Long, java.lang.String, java.lang.Long)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> in (IngredientService.java:55)\
+  4. Dependencies of Slice unit\
+    - Method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (UnitService.java:21)
+Cycle detected: Slice (root) -> \
+                Slice recipe.importing -> \
+                Slice unit -> \
+                Slice (root)\
+  1. Dependencies of Slice (root)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> has annotation member of type <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> has parameter of type <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException> in (ControllerAdvice.java:0)\
+    - Method <com.maxgarfinkel.recipes.ControllerAdvice.handleRecipeImportException(com.maxgarfinkel.recipes.recipe.importing.RecipeImportException)> calls method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportException.getMessage()> in (ControllerAdvice.java:22)\
+  2. Dependencies of Slice recipe.importing\
+    - Constructor <com.maxgarfinkel.recipes.recipe.importing.ImportService.<init>(com.maxgarfinkel.recipes.recipe.importing.UrlFetcher, com.maxgarfinkel.recipes.recipe.importing.CompositeRecipeExtractor, com.maxgarfinkel.recipes.recipe.importing.VisionRecipeExtractor, com.maxgarfinkel.recipes.unit.UnitService, com.maxgarfinkel.recipes.ingredient.IngredientService, com.maxgarfinkel.recipes.ingredient.IngredientAliasService)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitService> in (ImportService.java:0)\
+    - Constructor <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.<init>(com.maxgarfinkel.recipes.unit.UnitService, com.maxgarfinkel.recipes.ingredient.IngredientService)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitService> in (PromptBuilder.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.ImportService.unitService> has type <com.maxgarfinkel.recipes.unit.UnitService> in (ImportService.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.unitService> has type <com.maxgarfinkel.recipes.unit.UnitService> in (PromptBuilder.java:0)\
+    - Field <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.resolvedUnit> has type <com.maxgarfinkel.recipes.unit.UnitDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveUnit(java.lang.String, java.util.List)> has generic parameter type <java.util.List<com.maxgarfinkel.recipes.unit.UnitDto>> with type argument depending on <com.maxgarfinkel.recipes.unit.UnitDto> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveUnit(java.lang.String, java.util.List)> has return type <com.maxgarfinkel.recipes.unit.UnitDto> in (ImportService.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.getResolvedUnit()> has return type <com.maxgarfinkel.recipes.unit.UnitDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft$ImportedIngredientLine.setResolvedUnit(com.maxgarfinkel.recipes.unit.UnitDto)> has parameter of type <com.maxgarfinkel.recipes.unit.UnitDto> in (RecipeImportDraft.java:0)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.unit.UnitService.getUnitsAsDtos()> in (ImportService.java:42)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.buildUnitsLine()> calls method <com.maxgarfinkel.recipes.unit.UnitService.getUnitsAsDtos()> in (PromptBuilder.java:55)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.buildUnitsLine()> calls method <com.maxgarfinkel.recipes.unit.UnitDto.getAbbreviation()> in (PromptBuilder.java:57)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.buildUnitsLine()> calls method <com.maxgarfinkel.recipes.unit.UnitDto.getAbbreviation()> in (PromptBuilder.java:58)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveEntities(com.maxgarfinkel.recipes.recipe.importing.RecipeImportDraft)> calls method <com.maxgarfinkel.recipes.unit.Unit.toDto()> in (ImportService.java:59)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.PromptBuilder.buildUnitsLine()> calls method <com.maxgarfinkel.recipes.unit.UnitDto.getName()> in (PromptBuilder.java:59)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveUnit(java.lang.String, java.util.List)> calls method <com.maxgarfinkel.recipes.unit.UnitDto.getName()> in (ImportService.java:80)\
+    - Method <com.maxgarfinkel.recipes.recipe.importing.ImportService.resolveUnit(java.lang.String, java.util.List)> calls method <com.maxgarfinkel.recipes.unit.UnitDto.getAbbreviation()> in (ImportService.java:81)\
+  3. Dependencies of Slice unit\
+    - Method <com.maxgarfinkel.recipes.unit.UnitService.getEntityById(java.lang.Long)> calls constructor <com.maxgarfinkel.recipes.ItemNotFound.<init>(long, java.lang.String, java.lang.String)> in (UnitService.java:21)

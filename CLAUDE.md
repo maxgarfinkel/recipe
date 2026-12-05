@@ -16,9 +16,9 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 | Command | What it does | Needs Docker |
 |---|---|---|
 | `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon. Docker down is a warning only. | No |
-| `make check` | Frontend lint, type check, unit tests, production-bundle check (no dev-auth code); backend format check (Spotless), compile with `-Xlint:all`, Error Prone and NullAway as errors, every test that needs no database, and its coverage minimum. Runs all steps, then fails if any failed. | No |
+| `make check` | Frontend lint, type check, unit tests, production-bundle check (no dev-auth code), dependency rules (dependency-cruiser); backend format check (Spotless), compile with `-Xlint:all`, Error Prone and NullAway as errors, every test that needs no database, its coverage minimum, and the ArchUnit rules. Prints the frozen-violation count per architecture rule. Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
-| `make test` | Every test: frontend (unit + bundle check), backend non-DB, and DB-backed against a throwaway Testcontainers Postgres, then the coverage minimum for all backend tests together. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
+| `make test` | Every test: frontend (unit + bundle check), backend non-DB, ArchUnit, and DB-backed against a throwaway Testcontainers Postgres, then the coverage minimum for all backend tests together. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
 | `make format` | Formats the backend Java sources (`spotlessApply`, palantir-java-format). Run it before `make check` after editing Java. | No |
 | `make java-warnings` | Compiles with the baselined static-analysis rules switched on as warnings and prints hits per rule (the V3 work list); never fails on them. Full list in `build/logs/java-warnings.log`. | No |
 | `make e2e` | Playwright suite (`e2e/tests/`) in headless Chromium against a throwaway stack: fresh Postgres container on :15432 (seeded), backend jar on :18080 (`e2e` profile: dev login, Anthropic stub), `vite build --mode e2e` bundle served by `vite preview` on :14173. Always torn down; runs alongside `make up`. `ARGS=tests/import.spec.ts` (any Playwright args) runs part of it. ~35 s. | Yes |
@@ -70,6 +70,7 @@ Use these only when `make` has no target for what you need.
 ```bash
 ./gradlew test                     # backend tests without a database or Docker (what make check runs)
 ./gradlew integrationTest          # @PostgresTest classes against a Testcontainers Postgres (needs Docker)
+./gradlew architectureTest         # ArchUnit rules (ArchitectureTest); not part of ./gradlew test
 ./gradlew spotlessApply            # format Java (spotlessCheck: verify only)
 ./gradlew jacocoTestReport         # coverage of the non-DB tests: build/reports/jacoco/test/html
 ./gradlew jacocoAllReport          # coverage of all backend tests (needs Docker): build/reports/jacoco/all/html
@@ -78,6 +79,7 @@ cd recipe-ui && npm run dev        # frontend on :5173, proxies /api/* to :8080
 cd recipe-ui && npm test           # Vitest, single run
 cd recipe-ui && npm run test:watch # Vitest, watch mode: never run this unattended, it doesn't exit
 cd recipe-ui && npm run lint       # ESLint
+cd recipe-ui && npm run arch       # dependency-cruiser rules (.dependency-cruiser.mjs)
 cd recipe-ui && npm run typecheck  # tsc -b
 cd recipe-ui && npm run build      # type check + production bundle
 cd e2e && npx playwright test      # e2e suite against a running stack: E2E_BASE_URL=http://localhost:5173 for make up
@@ -116,7 +118,7 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 ```
 recipes/
 ├── Makefile                       # entry point: help, doctor, check, test, format, java-warnings, up/down, e2e
-├── scripts/harness/               # step.sh (logging step runner), doctor.sh
+├── scripts/harness/               # step.sh (logging step runner), doctor.sh, arch-baseline.sh (frozen counts)
 ├── scripts/dev/                   # stack.sh (make up/down/status/logs/seed/reset-db), seed.sql
 ├── scripts/e2e/                   # run.sh (make e2e: throwaway stack + Playwright), playwright-mcp.sh (.mcp.json)
 ├── e2e/                           # Playwright suite: own package.json; tests/*.spec.ts, tests/fixtures.ts
@@ -139,7 +141,9 @@ recipes/
 │   ├── db/migration/              # Flyway V1–V9
 │   ├── prompts/                   # LLM prompts (v3 is live; earlier versions kept)
 │   └── schema/                    # JSON schema the LLM output is validated against
-├── src/test/java/...              # JUnit 5; DB-backed classes are @PostgresTest (Testcontainers)
+├── src/test/java/...              # JUnit 5; DB-backed classes are @PostgresTest (Testcontainers);
+│                                  #   architecture/ArchitectureTest (ArchUnit)
+├── src/test/resources/            # archunit.properties, archunit_store/ (frozen ArchUnit violations)
 ├── recipe-ui/src/
 │   ├── main.tsx                   # entry point: router + AuthProvider + App
 │   ├── App.tsx                    # routes, behind ProtectedRoute
@@ -167,6 +171,7 @@ recipes/
 ### Backend: feature packages, layered
 
 Each feature package follows `Controller → Service → Repository → JPA entity`, with DTOs at the API boundary.
+ArchUnit enforces the layering, package cycles and naming (see Testing, "Architecture rules").
 
 - **Controller:** maps HTTP requests to service calls. HTTP details don't leak below this layer.
 - **Service:** application logic; delegates persistence to repositories.
@@ -252,7 +257,10 @@ All endpoints are under `/api/v1/` and need a bearer token.
 
 ## Database migrations (Flyway)
 
-Add a new `V<n>__<Name>.sql`; never edit an applied migration.
+Add a new `V<n>__<Name>.sql`; never edit an applied migration. Hibernate runs with `ddl-auto: validate`: the app
+(and every `@PostgresTest`) fails to start if an entity doesn't match the migrated schema, so change the entity and
+the migration together. Column types Hibernate would guess wrong are declared on the entity
+(`columnDefinition = "numeric"` for the `DECIMAL` columns mapped to `double`).
 
 | Migration | Change |
 |---|---|
@@ -325,6 +333,28 @@ Add a new `V<n>__<Name>.sql`; never edit an applied migration.
   for all backend tests (`make test`). Raise them when coverage rises; never lower them. `lombok.config` marks
   Lombok-generated code so JaCoCo skips it.
 
+### Architecture rules
+
+- Backend, ArchUnit (`src/test/java/.../architecture/ArchitectureTest.java`, `./gradlew architectureTest`, in
+  `make check` and `make test`): Controller → Service (`@Service`/`@Component`) → Repository layering; controllers
+  don't depend on `@Entity` classes; `@Service` classes and repositories don't use HTTP/servlet types; no cycles
+  between packages (each package under `com.maxgarfinkel.recipes` is a slice, the root package too); naming
+  (`@RestController` ↔ `*Controller`, `@Service` ↔ `*Service`, Spring Data repositories ↔ `*Repository` interfaces,
+  `@Configuration` → `*Config`, exceptions → `*Exception`).
+- Frozen violations: the two rules wrapped in `FreezingArchRule.freeze` (package cycles, exception naming) had
+  violations when H7 added them. Those are recorded in `src/test/resources/archunit_store/`; only new ones fail.
+  Cycles are matched by their path of packages, so dependencies inside a frozen cycle may change, but a cycle through
+  a new path fails. When a frozen violation is fixed, ArchUnit removes it from the store on the next run: commit that
+  change. Every other rule is a hard gate. Don't freeze a new rule or add to the store (`allowStoreCreation=false`;
+  `-ParchunitCreateStore` exists only for that): fix the violations. Clearing the store is V4.
+- Frontend, dependency-cruiser (`recipe-ui/.dependency-cruiser.mjs`, `npm run arch`, in `make check`): no circular
+  imports; shared code (`api.ts`, `apiHooks.ts`, `Types.ts`, `auth/`, `context/`, `hooks/`, `Unit/`, `testUtils/`)
+  doesn't import feature folders (`recipe/`, `Ingredient/`) or the app shell (`main.tsx`, `App.tsx`, `Header.tsx`);
+  features don't import the shell; `Ingredient/` doesn't import `recipe/`; `recipe/` doesn't import
+  `recipe/importing/`; `testUtils/` only from `*.test.ts(x)`; production code imports no test file and no
+  devDependency; only `auth/` imports `@auth0/*`; every import resolves. No baseline: src/ had no violations.
+- `make check` prints the frozen count per rule under each architecture step (`scripts/harness/arch-baseline.sh`).
+
 ### Lint baseline
 
 `recipe-ui/eslint-suppressions.json` records existing ESLint errors (ESLint bulk suppressions) so lint stays green.
@@ -338,7 +368,9 @@ Don't add to it: fix new errors. When you fix a suppressed one, run `npx eslint 
 | File | Purpose |
 |---|---|
 | `Makefile` | Entry point targets |
-| `build.gradle` | Spring Boot 3.3.5, dependencies, `test` / `integrationTest` split, datasource guard, Spotless, Error Prone / NullAway / `-Xlint` with their baseline, JaCoCo minimums |
+| `build.gradle` | Spring Boot 3.3.5, dependencies, `test` / `integrationTest` / `architectureTest` split, datasource guard, Spotless, Error Prone / NullAway / `-Xlint` with their baseline, JaCoCo minimums |
+| `src/test/resources/archunit.properties` | ArchUnit: frozen-violation store location; store creation off |
+| `recipe-ui/.dependency-cruiser.mjs` | Frontend dependency rules |
 | `lombok.config` | Marks Lombok-generated code (`@lombok.Generated`) so coverage ignores it |
 | `.git-blame-ignore-revs` | Mechanical commits (the H6 reformat) for `git blame --ignore-revs-file` |
 | `src/main/resources/application.yaml` | Datasource, Auth0, Anthropic, upload limits (env vars with local defaults) |
