@@ -16,9 +16,9 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 | Command | What it does | Needs Docker |
 |---|---|---|
 | `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon. Docker down is a warning only. | No |
-| `make check` | Frontend lint, type check, unit tests; backend compile and every test that needs no database. Runs all steps, then fails if any failed. | No |
+| `make check` | Frontend lint, type check, unit tests, production-bundle check (no dev-auth code); backend compile and every test that needs no database. Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
-| `make test` | Every test: frontend, backend non-DB, and DB-backed against a throwaway Testcontainers Postgres. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
+| `make test` | Every test: frontend (unit + bundle check), backend non-DB, and DB-backed against a throwaway Testcontainers Postgres. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
 
 Output: one PASS/FAIL line per step in the terminal; the full log of each step is in
 `build/logs/<step>.log`. On failure the last 30 lines of the log are printed. Read the log before guessing.
@@ -63,7 +63,14 @@ DB-backed tests never use the dev database: they get their own Postgres containe
   - `application-local.yaml` in the repo root (imported by `application.yaml`): JWT `issuer-uri` and `audiences`.
   - `recipe-ui/.env.local`: `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`.
 - AI import needs `ANTHROPIC_API_KEY`; without it import calls fail. Every call costs money.
-- The UI always redirects to Auth0 login. There is no local login bypass yet.
+- Without Auth0 (dev login bypass, no Auth0 config needed): run the backend with the `dev` profile and the UI with
+  `VITE_AUTH_MODE=dev`. The UI then opens straight on the recipe list as "Dev User".
+  ```bash
+  SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
+  cd recipe-ui && VITE_AUTH_MODE=dev npm run dev
+  curl -H 'Authorization: Bearer dev-token' localhost:8080/api/v1/unit/   # API as the dev user
+  ```
+  Without the profile and flag, Auth0 login is required as before.
 
 ---
 
@@ -79,6 +86,7 @@ recipes/
 │   ├── UserSyncFilter.java        # creates/updates app_user from the JWT sub + name
 │   ├── ControllerAdvice.java      # global exception → HTTP mapping (ItemNotFound → 404)
 │   ├── LocalCorsConfig.java       # permissive CORS, only under the `local` profile
+│   ├── devauth/                   # dev login bypass (dev/e2e profiles) and its startup guard
 │   ├── PageResponse.java          # paged response wrapper
 │   ├── recipe/                    # recipes and their ingredient quantities
 │   │   └── importing/             # URL/photo import pipeline (see below)
@@ -92,11 +100,12 @@ recipes/
 │   └── schema/                    # JSON schema the LLM output is validated against
 ├── src/test/java/...              # JUnit 5; DB-backed classes are @PostgresTest (Testcontainers)
 ├── recipe-ui/src/
-│   ├── main.tsx                   # entry point + routes
+│   ├── main.tsx                   # entry point: router + AuthProvider + App
+│   ├── App.tsx                    # routes, behind ProtectedRoute
 │   ├── api.ts                     # Axios instance (baseURL from VITE_API_BASE)
 │   ├── apiHooks.ts                # React hooks for every API call
 │   ├── Types.ts                   # hand-written copies of the backend DTOs
-│   ├── auth/                      # ProtectedRoute (forces Auth0 login), AuthInterceptor (adds bearer token)
+│   ├── auth/                      # AppAuth abstraction, Auth0/dev providers, ProtectedRoute, AuthInterceptor
 │   ├── context/ToastContext.tsx   # toast notifications
 │   ├── hooks/useAsync.ts
 │   ├── recipe/                    # list, detail, editor pages
@@ -145,7 +154,16 @@ Each feature package follows `Controller → Service → Repository → JPA enti
 ### Auth
 
 - Backend: OAuth2 resource server; every endpoint needs a valid Auth0 JWT (`AUTH0_ISSUER_URI`, `AUTH0_AUDIENCE`).
-- Frontend: `Auth0Provider` + `ProtectedRoute` around all routes; `AuthInterceptor` adds the access token to Axios.
+- Frontend: components use `useAppAuth()` (`auth/AppAuth.ts`), never `useAuth0` directly. `AuthProvider` picks
+  `Auth0AuthProvider` or, when built/served with `VITE_AUTH_MODE=dev`, `DevAuthProvider`. `ProtectedRoute` wraps all
+  routes; `AuthInterceptor` adds the access token to Axios.
+- Dev login bypass: under the `dev` or `e2e` Spring profile, `devauth/DevAuthConfig` registers `DevJwtDecoder`, which
+  accepts only the bearer token `dev-token` as `dev-user` ("Dev User") and replaces the Auth0 decoder.
+  `DevAuthGuard` (always on) fails startup if that decoder exists without one of those profiles, or with a
+  datasource that isn't on localhost.
+- Frontend guards: `__DEV_AUTH__` is a build-time constant (`vite.config.ts`), so a normal build drops
+  `DevAuthProvider`; `vite build` in production mode with `VITE_AUTH_MODE=dev` fails (use `--mode e2e`);
+  `npm run test:bundle` (in `make check`) proves the production bundle has no `dev-token`.
 - Tests: `TestConfig` replaces the `JwtDecoder` with one that accepts any token as `test-user`.
 
 ### Frontend
@@ -223,7 +241,10 @@ Add a new `V<n>__<Name>.sql`; never edit an applied migration.
 
 ### Frontend (Vitest, jsdom, React Testing Library)
 
-- Axios is mocked in hook tests.
+- Axios is mocked in hook tests. `App.test.tsx` instead swaps the real Axios instance's adapter, to check the
+  bearer token each auth provider sends.
+- No automatic cleanup between tests (Vitest globals are off): call `cleanup()` in `afterEach` when a file renders
+  more than once.
 - `testUtils/deferred.ts` gives controllable promises for loading/error states.
 
 ### Lint baseline

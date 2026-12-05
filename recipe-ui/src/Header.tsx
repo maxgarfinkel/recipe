@@ -1,12 +1,12 @@
 import './Header.css';
 import {useState} from "react";
 import { Link } from "react-router-dom";
-import { useAuth0 } from "@auth0/auth0-react";
+import { useAppAuth } from "./auth/AppAuth.ts";
 
 function Header() {
 
     const [showMenu, setShowMenu] = useState(false);
-    const { logout } = useAuth0();
+    const { logout } = useAppAuth();
 
     return (<>
                 <header className="w-full">
@@ -43,7 +43,7 @@ function Header() {
                                     <Link onClick={() => {setShowMenu(!showMenu)}} to={`/manage-ingredients`}>Manage ingredients</Link>
                                 </li>
                                 <li>
-                                    <button onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}>
+                                    <button onClick={logout}>
                                         Logout
                                     </button>
                                 </li>

@@ -70,6 +70,19 @@ npm run dev
 
 Serves on `http://localhost:5173`. Vite proxies all `/api/*` requests to the backend.
 
+### Running without Auth0 (dev login bypass)
+
+For local work you can skip Auth0 entirely: no `application-local.yaml` or Auth0 values in `.env.local` needed.
+
+```bash
+SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
+cd recipe-ui && VITE_AUTH_MODE=dev npm run dev
+```
+
+The UI opens straight on the recipe list as "Dev User". The backend accepts only the fixed token `dev-token` under
+the `dev` (or `e2e`) profile and refuses to start that way against a database that isn't on localhost. A production
+build with `VITE_AUTH_MODE=dev` fails, and `make check` verifies the production bundle contains no dev-auth code.
+
 ---
 
 ## Build & Test

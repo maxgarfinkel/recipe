@@ -20,7 +20,7 @@ help: ## List targets
 doctor: ## Check Java, Node and the Docker daemon
 	@scripts/harness/doctor.sh
 
-check: ## Fast checks, no Docker needed: frontend lint, types, unit tests; backend compile + non-DB tests
+check: ## Fast checks, no Docker needed: frontend lint, types, unit tests, bundle check; backend compile + non-DB tests
 	@echo "make check  (logs in build/logs/)"
 	@failed=0; \
 	$(MAKE) --no-print-directory check-frontend || failed=1; \
@@ -28,11 +28,12 @@ check: ## Fast checks, no Docker needed: frontend lint, types, unit tests; backe
 	if [ $$failed -eq 0 ]; then echo "check: PASS"; else echo "check: FAIL (see logs above)"; fi; \
 	exit $$failed
 
-check-frontend: $(UI_DEPS) ## Frontend lint, type check and unit tests
+check-frontend: $(UI_DEPS) ## Frontend lint, type check, unit tests and the no-dev-auth bundle check
 	@failed=0; \
-	$(STEP) frontend-lint      $(NPM) run lint      || failed=1; \
-	$(STEP) frontend-typecheck $(NPM) run typecheck || failed=1; \
-	$(STEP) frontend-test      $(NPM) test          || failed=1; \
+	$(STEP) frontend-lint         $(NPM) run lint        || failed=1; \
+	$(STEP) frontend-typecheck    $(NPM) run typecheck   || failed=1; \
+	$(STEP) frontend-test         $(NPM) test            || failed=1; \
+	$(STEP) frontend-bundle-check $(NPM) run test:bundle || failed=1; \
 	exit $$failed
 
 check-backend: ## Backend compile and tests that need no database
@@ -45,6 +46,7 @@ test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-b
 	@echo "make test  (logs in build/logs/)"
 	@failed=0; \
 	$(STEP) frontend-test            $(NPM) test                 || failed=1; \
+	$(STEP) frontend-bundle-check    $(NPM) run test:bundle      || failed=1; \
 	$(STEP) backend-unit-test        $(GRADLE) test              || failed=1; \
 	$(STEP) backend-integration-test $(GRADLE) integrationTest   || failed=1; \
 	if [ $$failed -eq 0 ]; then echo "test: PASS"; else echo "test: FAIL (see logs above)"; fi; \
