@@ -19,6 +19,10 @@ configurations {
     }
 }
 
+// Spring Boot 3.3.5 manages Testcontainers 1.19.8, whose Docker client is rejected by Docker Engine 29+
+// (API version too old). 1.21.4 negotiates a supported version.
+ext['testcontainers.version'] = '1.21.4'
+
 repositories {
     mavenCentral()
 }
@@ -45,22 +49,38 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.assertj:assertj-core:3.26.3'
+    testImplementation 'org.testcontainers:postgresql'
 
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('test') {
-    useJUnitPlatform()
+// Backend tests are split by the @Tag("db") marker (added by @PostgresTest):
+//   test            - no database, no Docker (what `make check` runs)
+//   integrationTest - @PostgresTest classes, against a Testcontainers Postgres (needs Docker)
+// `make test` runs both.
+//
+// Guard: every test JVM gets a datasource URL that can't resolve. @PostgresTest overrides it with the
+// container's URL; a DB test that forgets the annotation fails fast instead of reaching the dev database.
+def unreachableDatasource = 'jdbc:postgresql://use-PostgresTest-annotation.invalid:5432/none'
+
+tasks.withType(Test).configureEach {
+    systemProperty 'spring.datasource.url', unreachableDatasource
 }
 
-// Tests that need no database. Classes needing Postgres are tagged @Tag("db").
-// `make check` runs this; `./gradlew test` still runs everything.
-tasks.register('unitTest', Test) {
+tasks.named('test') {
     description = 'Runs backend tests that need no database (excludes @Tag("db")).'
+    useJUnitPlatform {
+        excludeTags 'db'
+    }
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Runs @PostgresTest classes against a Testcontainers Postgres. Needs Docker.'
     group = 'verification'
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
+    shouldRunAfter tasks.named('test')
     useJUnitPlatform {
-        excludeTags 'db'
+        includeTags 'db'
     }
 }

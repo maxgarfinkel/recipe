@@ -10,7 +10,7 @@ GRADLE := ./gradlew --console=plain
 NPM    := npm --prefix recipe-ui
 UI_DEPS := recipe-ui/node_modules/.package-lock.json
 
-.PHONY: help doctor check check-frontend check-backend
+.PHONY: help doctor check check-frontend check-backend test require-docker
 
 help: ## List targets
 	@echo "Usage: make <target>"
@@ -38,8 +38,23 @@ check-frontend: $(UI_DEPS) ## Frontend lint, type check and unit tests
 check-backend: ## Backend compile and tests that need no database
 	@failed=0; \
 	$(STEP) backend-compile   $(GRADLE) compileJava compileTestJava || failed=1; \
-	$(STEP) backend-unit-test $(GRADLE) unitTest                    || failed=1; \
+	$(STEP) backend-unit-test $(GRADLE) test                        || failed=1; \
 	exit $$failed
+
+test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-backed (Testcontainers; needs Docker)
+	@echo "make test  (logs in build/logs/)"
+	@failed=0; \
+	$(STEP) frontend-test            $(NPM) test                 || failed=1; \
+	$(STEP) backend-unit-test        $(GRADLE) test              || failed=1; \
+	$(STEP) backend-integration-test $(GRADLE) integrationTest   || failed=1; \
+	if [ $$failed -eq 0 ]; then echo "test: PASS"; else echo "test: FAIL (see logs above)"; fi; \
+	exit $$failed
+
+require-docker:
+	@docker info >/dev/null 2>&1 || { \
+	  echo "make test needs a running Docker daemon: DB-backed tests use a Testcontainers Postgres."; \
+	  echo "Start Docker (e.g. open -a Docker) and retry. 'make check' runs the tests that need no Docker."; \
+	  exit 1; }
 
 # Install frontend dependencies when the lockfile changes.
 $(UI_DEPS): recipe-ui/package-lock.json

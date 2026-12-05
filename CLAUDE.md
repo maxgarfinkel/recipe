@@ -18,6 +18,7 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 | `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon. Docker down is a warning only. | No |
 | `make check` | Frontend lint, type check, unit tests; backend compile and every test that needs no database. Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
+| `make test` | Every test: frontend, backend non-DB, and DB-backed against a throwaway Testcontainers Postgres. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
 
 Output: one PASS/FAIL line per step in the terminal; the full log of each step is in
 `build/logs/<step>.log`. On failure the last 30 lines of the log are printed. Read the log before guessing.
@@ -28,9 +29,9 @@ Output: one PASS/FAIL line per step in the terminal; the full log of each step i
 ### Verify loop
 
 1. `make doctor` once per session.
-2. `make check` before changing anything, to confirm a green start.
+2. `make check` (and `make test` when Docker is running) before changing anything, to confirm a green start.
 3. Make the change, with tests.
-4. `make check` again; fix until green. Show the output.
+4. `make check` and `make test` again; fix until green. Show the output.
 5. If you added a command or convention, update this file.
 
 ### Lower-level commands
@@ -38,8 +39,8 @@ Output: one PASS/FAIL line per step in the terminal; the full log of each step i
 Use these only when `make` has no target for what you need.
 
 ```bash
-./gradlew unitTest                 # backend tests without a database (what make check runs)
-./gradlew test                     # ALL backend tests: needs Postgres on localhost:5432 (see warning below)
+./gradlew test                     # backend tests without a database or Docker (what make check runs)
+./gradlew integrationTest          # @PostgresTest classes against a Testcontainers Postgres (needs Docker)
 ./gradlew bootRun                  # backend on :8080; Spring Boot Docker Compose support starts compose.yaml
 cd recipe-ui && npm run dev        # frontend on :5173, proxies /api/* to :8080
 cd recipe-ui && npm test           # Vitest, single run
@@ -49,9 +50,7 @@ cd recipe-ui && npm run typecheck  # tsc -b
 cd recipe-ui && npm run build      # type check + production bundle
 ```
 
-**Warning:** DB-backed tests use the dev database (`localhost:5432/mydatabase`) and truncate every table before
-each test. Running `./gradlew test` wipes local dev data. Don't run it against a database holding data you
-want to keep.
+DB-backed tests never use the dev database: they get their own Postgres container (see Testing).
 
 ---
 
@@ -91,7 +90,7 @@ recipes/
 │   ├── db/migration/              # Flyway V1–V9
 │   ├── prompts/                   # LLM prompts (v3 is live; earlier versions kept)
 │   └── schema/                    # JSON schema the LLM output is validated against
-├── src/test/java/...              # JUnit 5; DB-backed classes are @Tag("db")
+├── src/test/java/...              # JUnit 5; DB-backed classes are @PostgresTest (Testcontainers)
 ├── recipe-ui/src/
 │   ├── main.tsx                   # entry point + routes
 │   ├── api.ts                     # Axios instance (baseURL from VITE_API_BASE)
@@ -207,12 +206,20 @@ Add a new `V<n>__<Name>.sql`; never edit an applied migration.
 
 ### Backend (JUnit 5, AssertJ, Mockito)
 
-- Classes that need Postgres are tagged `@Tag("db")`: `SpringTestBase` subclasses (full `@SpringBootTest` on a
-  random port), `RecipeJPATest`, `RecipesApplicationTests`. Tag any new DB-backed test class the same way, or
-  `make check` will run it and fail without a database.
-- `./gradlew unitTest` runs everything else: `@WebMvcTest` controller tests and plain unit tests.
-- `SpringTestBase` truncates the tables listed in it and resets their sequences before each test. A new table
-  must be added there.
+- Classes that need Postgres are annotated `@PostgresTest`: `SpringTestBase` subclasses (full `@SpringBootTest`
+  on a random port), `RecipeJPATest`, `RecipesApplicationTests`, `TestDatabaseIsolationTest`. The annotation
+  tags the class `db` (so only `integrationTest` runs it) and points the datasource at `TestDatabase`: one
+  Testcontainers Postgres per test JVM, image pinned to the production one (`TestDatabaseImageTest` checks it
+  against `compose.prod.yaml`).
+- Every Gradle test JVM gets an unresolvable `spring.datasource.url`, so a DB test missing `@PostgresTest`
+  fails with `UnknownHostException: use-PostgresTest-annotation.invalid` instead of reaching a real database.
+- `./gradlew test` runs everything else: `@WebMvcTest` controller tests and plain unit tests.
+- `DatabaseCleaner.clean(jdbcTemplate)` (called before each test by `SpringTestBase` and `RecipeJPATest`)
+  truncates every public table and restarts every sequence, read from the catalog: new tables need no change.
+  It keeps `flyway_schema_history` and `unit` (seeded by migrations); add a table to `REFERENCE_TABLES` if a new
+  migration seeds data the app needs.
+- Testcontainers is pinned to 1.21.4 in `build.gradle`: the version Spring Boot 3.3.5 manages can't talk to
+  Docker Engine 29+.
 
 ### Frontend (Vitest, jsdom, React Testing Library)
 
@@ -232,7 +239,7 @@ Don't add to it: fix new errors. When you fix a suppressed one, run `npx eslint 
 | File | Purpose |
 |---|---|
 | `Makefile` | Entry point targets |
-| `build.gradle` | Spring Boot 3.3.5, dependencies, `unitTest` task |
+| `build.gradle` | Spring Boot 3.3.5, dependencies, `test` / `integrationTest` split, datasource guard |
 | `src/main/resources/application.yaml` | Datasource, Auth0, Anthropic, upload limits (env vars with local defaults) |
 | `recipe-ui/vite.config.ts` | React + Tailwind plugins, `/api` proxy, Vitest config |
 | `recipe-ui/eslint.config.js` | ESLint: TypeScript, React Hooks, React Refresh; ignores `dist/`, `coverage/` |

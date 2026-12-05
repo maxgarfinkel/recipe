@@ -77,12 +77,13 @@ Serves on `http://localhost:5173`. Vite proxies all `/api/*` requests to the bac
 ### Backend
 
 ```bash
-./gradlew build          # Compile, test, and produce JAR
-./gradlew test           # Run tests only
-./gradlew bootJar        # Build executable JAR (skipping tests: add -x test)
+make test                   # All tests (frontend + backend); needs Docker
+./gradlew test              # Backend tests that need no database
+./gradlew integrationTest   # DB-backed tests against a throwaway Testcontainers Postgres (needs Docker)
+./gradlew bootJar           # Build executable JAR
 ```
 
-Integration tests require a running PostgreSQL instance (start with `docker compose up`).
+DB-backed tests start their own Postgres container; they never touch the dev database.
 
 ### Frontend
 

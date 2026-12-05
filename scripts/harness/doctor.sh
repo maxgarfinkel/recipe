@@ -40,11 +40,11 @@ fi
 
 # Docker daemon
 if ! command -v docker >/dev/null 2>&1; then
-  warn "docker not installed: DB-backed tests and the app can't run (make check is unaffected)"
+  warn "docker not installed: make test and the app need it (make check is unaffected)"
 elif docker info >/dev/null 2>&1; then
   ok "Docker daemon running"
 else
-  warn "Docker daemon not running: DB-backed tests and the app can't run (make check is unaffected)"
+  warn "Docker daemon not running: make test and the app need it (make check is unaffected)"
 fi
 
 if [ $fail -ne 0 ]; then
