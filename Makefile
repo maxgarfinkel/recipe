@@ -12,7 +12,7 @@ GRADLE := ./gradlew --console=plain
 NPM    := npm --prefix recipe-ui
 UI_DEPS := recipe-ui/node_modules/.package-lock.json
 
-.PHONY: help doctor check check-frontend check-backend java-warnings format test e2e require-docker up down status logs seed reset-db
+.PHONY: help doctor check check-frontend check-backend java-warnings format api test e2e require-docker up down status logs seed reset-db
 
 help: ## List targets
 	@echo "Usage: make <target>"
@@ -22,7 +22,7 @@ help: ## List targets
 doctor: ## Check Java, Node and the Docker daemon
 	@scripts/harness/doctor.sh
 
-check: ## Fast checks, no Docker needed: frontend format, lint, types, unit tests + coverage, knip, bundle check, architecture; backend format, compile, non-DB tests, architecture
+check: ## Fast checks, no Docker needed: frontend format, lint, types, unit tests + coverage, knip, bundle check, architecture, API types; backend format, compile, non-DB tests (API contract included), architecture
 	@echo "make check  (logs in build/logs/)"
 	@failed=0; \
 	$(MAKE) --no-print-directory check-frontend || failed=1; \
@@ -30,7 +30,7 @@ check: ## Fast checks, no Docker needed: frontend format, lint, types, unit test
 	if [ $$failed -eq 0 ]; then echo "check: PASS"; else echo "check: FAIL (see logs above)"; fi; \
 	exit $$failed
 
-check-frontend: $(UI_DEPS) ## Frontend format, lint, type check, unit tests with coverage minimum, knip, the no-dev-auth bundle check and dependency rules
+check-frontend: $(UI_DEPS) ## Frontend format, lint, type check, unit tests with coverage minimum, knip, the no-dev-auth bundle check, dependency rules and generated API types
 	@failed=0; \
 	$(STEP) frontend-format       $(NPM) run format:check || failed=1; \
 	$(STEP) frontend-lint         $(NPM) run lint         || failed=1; \
@@ -42,6 +42,7 @@ check-frontend: $(UI_DEPS) ## Frontend format, lint, type check, unit tests with
 	$(STEP) frontend-bundle-check $(NPM) run test:bundle  || failed=1; \
 	$(STEP) frontend-architecture $(NPM) run arch         || failed=1; \
 	$(BASELINES) frontend; \
+	$(STEP) frontend-api-types    $(NPM) run api:check    || failed=1; \
 	exit $$failed
 
 check-backend: ## Backend format, compile (-Xlint, Error Prone, NullAway), non-DB tests, coverage minimum, ArchUnit rules
@@ -64,6 +65,10 @@ format: $(UI_DEPS) ## Format the backend (Spotless) and frontend (Prettier) sour
 	$(STEP) backend-format-apply  $(GRADLE) spotlessApply || failed=1; \
 	$(STEP) frontend-format-apply $(NPM) run format       || failed=1; \
 	exit $$failed
+
+api: $(UI_DEPS) ## Regenerate the API contract: openapi.json from the controllers, then the frontend's types from it
+	@$(STEP) api-openapi-json $(GRADLE) openApiSpec && \
+	  $(STEP) api-frontend-types $(NPM) run api:types
 
 test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-backed (Testcontainers; needs Docker)
 	@echo "make test  (logs in build/logs/)"

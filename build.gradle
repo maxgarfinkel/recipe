@@ -38,6 +38,8 @@ dependencies {
     implementation 'org.flywaydb:flyway-database-postgresql'
     implementation 'org.jsoup:jsoup:1.18.3'
     implementation 'com.networknt:json-schema-validator:1.4.3'
+    // OpenAPI description of the API (openapi.json, `make api`). 2.6.x is the line for Spring Boot 3.3.
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:2.6.0'
 
     compileOnly 'org.projectlombok:lombok'
 
@@ -134,6 +136,8 @@ def unreachableDatasource = 'jdbc:postgresql://use-PostgresTest-annotation.inval
 
 tasks.withType(Test).configureEach {
     systemProperty 'spring.datasource.url', unreachableDatasource
+    // A failed test's message in the console (and so in build/logs/), not only its exception class.
+    testLogging { exceptionFormat = 'full' }
 }
 
 tasks.named('test') {
@@ -168,6 +172,20 @@ tasks.register('architectureTest', Test) {
         outputs.upToDateWhen { false }
     }
     // Not part of either JaCoCo report: the rules read bytecode, they don't run the app.
+    jacoco { enabled = false }
+}
+
+// API contract: OpenApiSpecTest (in `test`) fails when the committed openapi.json differs from what springdoc builds
+// from the controllers. `./gradlew openApiSpec` (run by `make api`) runs that test in write mode instead.
+tasks.register('openApiSpec', Test) {
+    description = 'Writes openapi.json from the controllers (springdoc, via OpenApiSpecTest).'
+    group = 'build'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching 'com.maxgarfinkel.recipes.OpenApiSpecTest' }
+    systemProperty 'openapi.update', 'true'
+    outputs.upToDateWhen { false }
     jacoco { enabled = false }
 }
 

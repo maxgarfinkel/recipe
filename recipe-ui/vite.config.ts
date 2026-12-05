@@ -39,7 +39,7 @@ export default defineConfig(({ command, mode }) => {
             coverage: {
                 provider: 'v8',
                 include: ['src/**/*.{ts,tsx}'],
-                exclude: ['src/**/*.test.{ts,tsx}', 'src/testUtils/**', 'src/vite-env.d.ts'],
+                exclude: ['src/**/*.test.{ts,tsx}', 'src/testUtils/**', 'src/vite-env.d.ts', 'src/generated/**'],
                 reporter: ['text-summary', 'html'],
                 // Measured 2026-12-05 (H8): statements 67.6, branches 60.7, functions 62.8, lines 66.6.
                 thresholds: { statements: 67, branches: 60, functions: 62, lines: 66 },

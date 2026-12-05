@@ -36,3 +36,12 @@ anthropic:
     llm-extraction: classpath:prompts/llm-extraction-v3.txt
     vision-extraction: classpath:prompts/vision-extraction-v3.txt
     ingredient-refinement: classpath:prompts/ingredient-refinement.txt
+
+springdoc:
+  api-docs:
+    # GET /v3/api-docs: the OpenAPI description of the API. On under the dev and e2e profiles; the committed copy is
+    # openapi.json (`make api`). Production doesn't serve it (and Caddy only proxies /api/*).
+    enabled: false
+  # Stable output, so the committed openapi.json only changes when the API does.
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
