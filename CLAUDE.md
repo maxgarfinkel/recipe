@@ -19,6 +19,7 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 | `make check` | Frontend lint, type check, unit tests, production-bundle check (no dev-auth code); backend compile and every test that needs no database. Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
 | `make test` | Every test: frontend (unit + bundle check), backend non-DB, and DB-backed against a throwaway Testcontainers Postgres. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
+| `make e2e` | Playwright suite (`e2e/tests/`) in headless Chromium against a throwaway stack: fresh Postgres container on :15432 (seeded), backend jar on :18080 (`e2e` profile: dev login, Anthropic stub), `vite build --mode e2e` bundle served by `vite preview` on :14173. Always torn down; runs alongside `make up`. `ARGS=tests/import.spec.ts` (any Playwright args) runs part of it. ~35 s. | Yes |
 | `make up` | Starts Postgres (compose), the backend jar (`dev` profile: dev login, Anthropic stub) and the Vite dev server (`VITE_AUTH_MODE=dev`) in the background; waits for `/actuator/health` and the UI; seeds if the database has no recipes; prints the URLs. Idempotent. | Yes |
 | `make down` | Stops what `make up` started (UI, backend, Postgres container). Database data is kept. | No |
 | `make status` | Postgres / backend / UI: running and healthy? Exits non-zero unless all are up. | No |
@@ -28,6 +29,10 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 
 Output: one PASS/FAIL line per step in the terminal; the full log of each step is in
 `build/logs/<step>.log`. On failure the last 30 lines of the log are printed. Read the log before guessing.
+
+`make e2e` prints one OK/FAIL line per stack step and Playwright's per-test lines. Stack logs: `.run/e2e/`. On failure:
+HTML report `build/e2e/report/` (`npx --prefix e2e playwright show-report build/e2e/report`), and per failed test a
+screenshot, trace (`npx --prefix e2e playwright show-trace <trace.zip>`) and page snapshot in `build/e2e/results/`.
 
 The running stack (`make up`) keeps pid and log files in `.run/` (gitignored; outside `build/` so `./gradlew clean`
 can't orphan processes). UI `http://localhost:5173`, API `http://localhost:8080/api/v1/` with
@@ -43,8 +48,18 @@ variables in the shell. To get a throwaway database without touching the dev one
 1. `make doctor` once per session.
 2. `make check` (and `make test` when Docker is running) before changing anything, to confirm a green start.
 3. Make the change, with tests.
-4. `make check` and `make test` again; fix until green. Show the output.
-5. If you added a command or convention, update this file.
+4. `make check` and `make test` again (and `make e2e` when the change touches the UI, routing, proxy, auth or an API the
+   UI calls); fix until green. Show the output.
+5. For a UI change, look at it: `make up`, then the Playwright MCP (below) to open the page and take a screenshot.
+6. If you added a command or convention, update this file.
+
+### Browser checks by hand: Playwright MCP
+
+`.mcp.json` registers a `playwright` MCP server (`scripts/e2e/playwright-mcp.sh`: the `@playwright/mcp` version pinned
+in `e2e/package-lock.json`, headless Chromium, in-memory profile). Start the app with `make up`, then use its tools
+(`browser_navigate` to `http://localhost:5173`, `browser_snapshot`, `browser_click`, `browser_take_screenshot`, …):
+the UI opens signed in as Dev User. Screenshots and page snapshots are written to `build/playwright-mcp/`. The first
+start installs `e2e/` dependencies and Chromium if they're missing.
 
 ### Lower-level commands
 
@@ -60,6 +75,8 @@ cd recipe-ui && npm run test:watch # Vitest, watch mode: never run this unattend
 cd recipe-ui && npm run lint       # ESLint
 cd recipe-ui && npm run typecheck  # tsc -b
 cd recipe-ui && npm run build      # type check + production bundle
+cd e2e && npx playwright test      # e2e suite against a running stack: E2E_BASE_URL=http://localhost:5173 for make up
+cd e2e && npx tsc --noEmit         # type check the e2e suite (make e2e does this first)
 ```
 
 DB-backed tests never use the dev database: they get their own Postgres container (see Testing).
@@ -96,6 +113,8 @@ recipes/
 ├── Makefile                       # entry point: help, doctor, check
 ├── scripts/harness/               # step.sh (logging step runner), doctor.sh
 ├── scripts/dev/                   # stack.sh (make up/down/status/logs/seed/reset-db), seed.sql
+├── scripts/e2e/                   # run.sh (make e2e: throwaway stack + Playwright), playwright-mcp.sh (.mcp.json)
+├── e2e/                           # Playwright suite: own package.json; tests/*.spec.ts, tests/fixtures.ts
 ├── src/main/java/com/maxgarfinkel/recipes/
 │   ├── SecurityConfig.java        # every request needs a JWT; stateless; adds UserSyncFilter
 │   ├── UserSyncFilter.java        # creates/updates app_user from the JWT sub + name
@@ -130,6 +149,7 @@ recipes/
 │   ├── Ingredient/                # ingredient search, selector, manage page
 │   ├── Unit/                      # immutable unit classes with conversion
 │   └── testUtils/                 # deferred() promise helper, Vitest setup
+├── .mcp.json                      # Playwright MCP server for interactive browser checks
 ├── compose.yaml                   # local Postgres
 ├── compose.prod.yaml, Dockerfile, recipe-ui/Dockerfile, Caddyfile, deploy.sh   # production
 └── README.md                      # human setup and production deployment guide
@@ -273,6 +293,18 @@ Add a new `V<n>__<Name>.sql`; never edit an applied migration.
   more than once.
 - `testUtils/deferred.ts` gives controllable promises for loading/error states.
 
+### End-to-end (Playwright, `e2e/`)
+
+- `make e2e` (see Commands). One spec file per flow: browse, create, edit, delete, import (URL schema.org, URL LLM,
+  photo, error), manage ingredients. Tests run one at a time against one database.
+- `tests/fixtures.ts`: import `test`/`expect` from there, not from `@playwright/test`. It fails any test that sees an
+  uncaught page error, a console error, a 5xx from the API or a failed page/asset request, and gives an `api` helper
+  that calls the backend as the dev user to set up data. The browser itself gets no token: the UI must send it.
+- Tests may read the seed data but must not change it: create what they change (via `api`), named with `unique()`, so
+  the suite also passes when re-run against a long-lived stack.
+- Import tests rely on `dev-fixtures/` (pages and Anthropic stub responses); change those and the tests together.
+- Prefer roles, labels and visible text for locators; the app has no test ids.
+
 ### Lint baseline
 
 `recipe-ui/eslint-suppressions.json` records existing ESLint errors (ESLint bulk suppressions) so lint stays green.
@@ -288,7 +320,9 @@ Don't add to it: fix new errors. When you fix a suppressed one, run `npx eslint 
 | `Makefile` | Entry point targets |
 | `build.gradle` | Spring Boot 3.3.5, dependencies, `test` / `integrationTest` split, datasource guard |
 | `src/main/resources/application.yaml` | Datasource, Auth0, Anthropic, upload limits (env vars with local defaults) |
-| `recipe-ui/vite.config.ts` | React + Tailwind plugins, `/api` proxy, Vitest config |
+| `recipe-ui/vite.config.ts` | React + Tailwind plugins, `/api` proxy (target `API_PROXY_TARGET`, default `:8080`; also used by `vite preview`), Vitest config |
+| `e2e/playwright.config.ts` | Playwright: base URL `E2E_BASE_URL` (default `:14173`), 1 worker, traces/screenshots on failure into `build/e2e/` |
+| `.mcp.json` | Playwright MCP server for Claude Code |
 | `recipe-ui/eslint.config.js` | ESLint: TypeScript, React Hooks, React Refresh; ignores `dist/`, `coverage/` |
 | `recipe-ui/tsconfig.app.json` | Strict TypeScript, no unused locals/parameters |
 | `compose.yaml` / `compose.prod.yaml` | Local Postgres / production stack |

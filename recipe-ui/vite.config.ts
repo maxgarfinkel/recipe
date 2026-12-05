@@ -12,6 +12,10 @@ export default defineConfig(({command, mode}) => {
     throw new Error('VITE_AUTH_MODE=dev is not allowed in a production build. Use the dev server, or build with --mode e2e.')
   }
 
+  // Where /api is proxied, by the dev server and by `vite preview`. The e2e stack (scripts/e2e/run.sh) runs its own
+  // backend on another port.
+  const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:8080'
+
   return {
     plugins: [
       react(),
@@ -23,7 +27,7 @@ export default defineConfig(({command, mode}) => {
     server: {
       proxy: {
         '/api': {
-          target: 'http://localhost:8080',
+          target: apiTarget,
           changeOrigin: true,
           secure: false,
         }

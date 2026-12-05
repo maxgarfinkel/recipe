@@ -11,7 +11,7 @@ GRADLE := ./gradlew --console=plain
 NPM    := npm --prefix recipe-ui
 UI_DEPS := recipe-ui/node_modules/.package-lock.json
 
-.PHONY: help doctor check check-frontend check-backend test require-docker up down status logs seed reset-db
+.PHONY: help doctor check check-frontend check-backend test e2e require-docker up down status logs seed reset-db
 
 help: ## List targets
 	@echo "Usage: make <target>"
@@ -52,6 +52,10 @@ test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-b
 	$(STEP) backend-integration-test $(GRADLE) integrationTest   || failed=1; \
 	if [ $$failed -eq 0 ]; then echo "test: PASS"; else echo "test: FAIL (see logs above)"; fi; \
 	exit $$failed
+
+e2e: $(UI_DEPS) ## Playwright suite (e2e/) against a throwaway stack on ports 15432/18080/14173 (needs Docker). ARGS=<playwright args>
+	@echo "make e2e  (stack logs in .run/e2e/, report in build/e2e/report/)"
+	@scripts/e2e/run.sh $(ARGS)
 
 up: $(UI_DEPS) ## Start Postgres, backend (dev profile, Anthropic stub) and UI in the background; seed if empty; print URLs
 	@$(STACK) up
