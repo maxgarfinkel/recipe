@@ -95,6 +95,10 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 ## Local setup
 
 - Java 21, Node 20.19+ / 22.12+, Docker.
+- `recipe-ui/package-lock.json` must satisfy `npm ci` under npm 10 (the `node:20-alpine` image in
+  `recipe-ui/Dockerfile`). npm 11 can write a lock npm 10 rejects (missing optional peers such as `@emnapi/*`); after
+  changing dependencies, regenerate it there:
+  `docker run --rm -v "$PWD/recipe-ui:/app" -w /app node:20-alpine npm install --package-lock-only --ignore-scripts`.
 - Postgres: `docker compose up` (`compose.yaml`; `localhost:5432`, db `mydatabase`, user `myuser`, password `secret`).
   `./gradlew bootRun` also starts it via Spring Boot Docker Compose support.
 - Auth0 config, both gitignored:
