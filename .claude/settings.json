@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(make)", "Bash(make help)", "Bash(make doctor)",
-      "Bash(make check)", "Bash(make check-frontend)", "Bash(make check-backend)"
+      "Bash(make check)", "Bash(make check-frontend)", "Bash(make check-backend)",
+      "Bash(make test)"
     ]
   }
 }
