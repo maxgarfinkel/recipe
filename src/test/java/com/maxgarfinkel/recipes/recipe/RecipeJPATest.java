@@ -1,5 +1,8 @@
 package com.maxgarfinkel.recipes.recipe;
 
+import static java.util.Collections.emptyList;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.maxgarfinkel.recipes.DatabaseCleaner;
 import com.maxgarfinkel.recipes.PostgresTest;
 import com.maxgarfinkel.recipes.ingredient.Ingredient;
@@ -15,12 +18,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import static java.util.Collections.emptyList;
-import static org.assertj.core.api.Assertions.assertThat;
-
 @PostgresTest
 @DataJpaTest()
-@AutoConfigureTestDatabase(replace= AutoConfigureTestDatabase.Replace.NONE)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class RecipeJPATest {
 
     @Autowired
@@ -54,9 +54,8 @@ class RecipeJPATest {
         recipe.setIngredientQuantities(emptyList());
         recipeRepository.save(recipe);
         assertThat(recipeRepository.findAll()).hasSize(1);
-        assertThat(
-                jdbcTemplate.queryForList("select * from ingredient_quantity")
-        ).hasSize(0);
+        assertThat(jdbcTemplate.queryForList("select * from ingredient_quantity"))
+                .hasSize(0);
     }
 
     @Test
@@ -64,9 +63,8 @@ class RecipeJPATest {
     void shouldCascadeDeleteOfRecipeToIngredientQuantity() {
         var recipe = insertRecipe();
         recipeRepository.delete(recipe);
-        assertThat(
-                jdbcTemplate.queryForList("select * from ingredient_quantity")
-        ).hasSize(0);
+        assertThat(jdbcTemplate.queryForList("select * from ingredient_quantity"))
+                .hasSize(0);
     }
 
     private Recipe insertRecipe() {
@@ -83,5 +81,4 @@ class RecipeJPATest {
 
         return recipeRepository.save(recipe);
     }
-
 }

@@ -3,11 +3,10 @@ package com.maxgarfinkel.recipes.ingredient;
 import com.maxgarfinkel.recipes.ItemNotFound;
 import com.maxgarfinkel.recipes.PageResponse;
 import com.maxgarfinkel.recipes.unit.UnitService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -17,17 +16,13 @@ public class IngredientService {
     private final UnitService unitService;
 
     public List<IngredientDto> getAllAsDto() {
-        return ingredientRepository.findAll()
-                .stream()
-                .map(Ingredient::toDto)
-                .toList();
+        return ingredientRepository.findAll().stream().map(Ingredient::toDto).toList();
     }
 
     public PageResponse<IngredientDto> getPageAsDto(int page, int size) {
-        return PageResponse.of(
-                ingredientRepository.findAllByOrderByNameAsc(PageRequest.of(page, size))
-                        .map(Ingredient::toDto)
-        );
+        return PageResponse.of(ingredientRepository
+                .findAllByOrderByNameAsc(PageRequest.of(page, size))
+                .map(Ingredient::toDto));
     }
 
     public IngredientDto create(String ingredientName, Long unitId) {
@@ -38,7 +33,7 @@ public class IngredientService {
         });
         var ingredient = new Ingredient();
         ingredient.setName(trimmed);
-        if(unitId != null) {
+        if (unitId != null) {
             ingredient.setDefaultUnit(unitService.getEntityById(unitId));
         }
         return ingredientRepository.save(ingredient).toDto();
@@ -47,19 +42,20 @@ public class IngredientService {
     public IngredientDto update(Long id, String name, Long unitId) {
         String trimmed = name.trim();
         String normalised = trimmed.toLowerCase();
-        ingredientRepository.findByNormalisedName(normalised)
+        ingredientRepository
+                .findByNormalisedName(normalised)
                 .filter(existing -> !existing.getId().equals(id))
                 .ifPresent(existing -> {
                     throw new DuplicateIngredientException(trimmed);
                 });
-        return ingredientRepository.findById(id)
+        return ingredientRepository
+                .findById(id)
                 .map(i -> {
                     i.setName(trimmed);
                     i.setDefaultUnit(unitId != null ? unitService.getEntityById(unitId) : null);
                     return ingredientRepository.save(i).toDto();
                 })
-                .orElseThrow(() -> new ItemNotFound(id, "Ingredient",
-                        "Unable to update ingredient with id " + id));
+                .orElseThrow(() -> new ItemNotFound(id, "Ingredient", "Unable to update ingredient with id " + id));
     }
 
     public void delete(Long id) {

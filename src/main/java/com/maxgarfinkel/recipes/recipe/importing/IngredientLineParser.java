@@ -40,8 +40,7 @@ class IngredientLineParser {
             '⅖', "2/5",
             '⅗', "3/5",
             '⅘', "4/5",
-            '⅙', "1/6"
-    );
+            '⅙', "1/6");
 
     // -------------------------------------------------------------------------
     // Quantity patterns
@@ -73,94 +72,93 @@ class IngredientLineParser {
      */
     private static final Map<String, String> UNIT_SYNONYMS = Map.ofEntries(
             // Gram  (abbreviation 'g')
-            Map.entry("g",              "g"),
-            Map.entry("gram",           "g"),
-            Map.entry("grams",          "g"),
+            Map.entry("g", "g"),
+            Map.entry("gram", "g"),
+            Map.entry("grams", "g"),
             // Kilogram  (abbreviation 'kg')
-            Map.entry("kg",             "kg"),
-            Map.entry("kilogram",       "kg"),
-            Map.entry("kilograms",      "kg"),
+            Map.entry("kg", "kg"),
+            Map.entry("kilogram", "kg"),
+            Map.entry("kilograms", "kg"),
             // Ounce  (abbreviation 'oz')
-            Map.entry("oz",             "oz"),
-            Map.entry("ounce",          "oz"),
-            Map.entry("ounces",         "oz"),
+            Map.entry("oz", "oz"),
+            Map.entry("ounce", "oz"),
+            Map.entry("ounces", "oz"),
             // Pound  (abbreviation 'lb')
-            Map.entry("lb",             "lb"),
-            Map.entry("lbs",            "lb"),
-            Map.entry("pound",          "lb"),
-            Map.entry("pounds",         "lb"),
+            Map.entry("lb", "lb"),
+            Map.entry("lbs", "lb"),
+            Map.entry("pound", "lb"),
+            Map.entry("pounds", "lb"),
             // Millilitres  (abbreviation 'ml')
-            Map.entry("ml",             "ml"),
-            Map.entry("millilitre",     "ml"),
-            Map.entry("millilitres",    "ml"),
-            Map.entry("milliliter",     "ml"),
-            Map.entry("milliliters",    "ml"),
+            Map.entry("ml", "ml"),
+            Map.entry("millilitre", "ml"),
+            Map.entry("millilitres", "ml"),
+            Map.entry("milliliter", "ml"),
+            Map.entry("milliliters", "ml"),
             // Centilitres  (abbreviation 'cl')
-            Map.entry("cl",             "cl"),
-            Map.entry("centilitre",     "cl"),
-            Map.entry("centilitres",    "cl"),
-            Map.entry("centiliter",     "cl"),
-            Map.entry("centiliters",    "cl"),
+            Map.entry("cl", "cl"),
+            Map.entry("centilitre", "cl"),
+            Map.entry("centilitres", "cl"),
+            Map.entry("centiliter", "cl"),
+            Map.entry("centiliters", "cl"),
             // Litres  (abbreviation 'l')
-            Map.entry("l",              "l"),
-            Map.entry("litre",          "l"),
-            Map.entry("litres",         "l"),
-            Map.entry("liter",          "l"),
-            Map.entry("liters",         "l"),
+            Map.entry("l", "l"),
+            Map.entry("litre", "l"),
+            Map.entry("litres", "l"),
+            Map.entry("liter", "l"),
+            Map.entry("liters", "l"),
             // Teaspoon  (abbreviation 'tsp')
-            Map.entry("tsp",            "tsp"),
-            Map.entry("teaspoon",       "tsp"),
-            Map.entry("teaspoons",      "tsp"),
+            Map.entry("tsp", "tsp"),
+            Map.entry("teaspoon", "tsp"),
+            Map.entry("teaspoons", "tsp"),
             // Tablespoon  (abbreviation 'tbsp')
-            Map.entry("tbsp",           "tbsp"),
-            Map.entry("tbs",            "tbsp"),
-            Map.entry("tablespoon",     "tbsp"),
-            Map.entry("tablespoons",    "tbsp"),
+            Map.entry("tbsp", "tbsp"),
+            Map.entry("tbs", "tbsp"),
+            Map.entry("tablespoon", "tbsp"),
+            Map.entry("tablespoons", "tbsp"),
             // Cup  (name 'Cup', abbreviation 'c')
-            Map.entry("c",              "cup"),
-            Map.entry("cup",            "cup"),
-            Map.entry("cups",           "cup"),
+            Map.entry("c", "cup"),
+            Map.entry("cup", "cup"),
+            Map.entry("cups", "cup"),
             // Pint  (abbreviation 'pt')
-            Map.entry("pt",             "pt"),
-            Map.entry("pint",           "pt"),
-            Map.entry("pints",          "pt"),
+            Map.entry("pt", "pt"),
+            Map.entry("pint", "pt"),
+            Map.entry("pints", "pt"),
             // Pinch  (name 'Pinch', abbreviation 'pch')
-            Map.entry("pch",            "pch"),
-            Map.entry("pinch",          "pinch"),
-            Map.entry("pinches",        "pinch"),
+            Map.entry("pch", "pch"),
+            Map.entry("pinch", "pinch"),
+            Map.entry("pinches", "pinch"),
             // Handful  (name 'Handful', abbreviation 'hfl')
-            Map.entry("hfl",            "hfl"),
-            Map.entry("handful",        "handful"),
-            Map.entry("handfuls",       "handful"),
+            Map.entry("hfl", "hfl"),
+            Map.entry("handful", "handful"),
+            Map.entry("handfuls", "handful"),
             // Dash  (name 'Dash', abbreviation 'dsh')
-            Map.entry("dsh",            "dsh"),
-            Map.entry("dash",           "dash"),
-            Map.entry("dashes",         "dash"),
+            Map.entry("dsh", "dsh"),
+            Map.entry("dash", "dash"),
+            Map.entry("dashes", "dash"),
             // Drop  (name 'Drop', abbreviation 'drp')
-            Map.entry("drp",            "drp"),
-            Map.entry("drop",           "drop"),
-            Map.entry("drops",          "drop"),
+            Map.entry("drp", "drp"),
+            Map.entry("drop", "drop"),
+            Map.entry("drops", "drop"),
             // US Fluid Ounces  (abbreviation 'fl oz') – two-token, matched separately
-            Map.entry("fl oz",          "fl oz"),
-            Map.entry("fluid ounce",    "fl oz"),
-            Map.entry("fluid ounces",   "fl oz"),
+            Map.entry("fl oz", "fl oz"),
+            Map.entry("fluid ounce", "fl oz"),
+            Map.entry("fluid ounces", "fl oz"),
             // Inch  (abbreviation 'in')
-            Map.entry("in",             "in"),
-            Map.entry("inch",           "in"),
-            Map.entry("inches",         "in"),
+            Map.entry("in", "in"),
+            Map.entry("inch", "in"),
+            Map.entry("inches", "in"),
             // Centimeter  (abbreviation 'cm')
-            Map.entry("cm",             "cm"),
-            Map.entry("centimeter",     "cm"),
-            Map.entry("centimeters",    "cm"),
-            Map.entry("centimetre",     "cm"),
-            Map.entry("centimetres",    "cm"),
+            Map.entry("cm", "cm"),
+            Map.entry("centimeter", "cm"),
+            Map.entry("centimeters", "cm"),
+            Map.entry("centimetre", "cm"),
+            Map.entry("centimetres", "cm"),
             // Millimeter  (abbreviation 'mm')
-            Map.entry("mm",             "mm"),
-            Map.entry("millimeter",     "mm"),
-            Map.entry("millimeters",    "mm"),
-            Map.entry("millimetre",     "mm"),
-            Map.entry("millimetres",    "mm")
-    );
+            Map.entry("mm", "mm"),
+            Map.entry("millimeter", "mm"),
+            Map.entry("millimeters", "mm"),
+            Map.entry("millimetre", "mm"),
+            Map.entry("millimetres", "mm"));
 
     private IngredientLineParser() {}
 
@@ -200,9 +198,9 @@ class IngredientLineParser {
             String t = tokens[cursor];
 
             Matcher gluedFrac = GLUED_FRACTION.matcher(t);
-            Matcher gluedDec  = GLUED_DECIMAL.matcher(t);
-            Matcher frac      = FRACTION.matcher(t);
-            Matcher range     = RANGE.matcher(t);
+            Matcher gluedDec = GLUED_DECIMAL.matcher(t);
+            Matcher frac = FRACTION.matcher(t);
+            Matcher range = RANGE.matcher(t);
 
             if (gluedFrac.matches()) {
                 // e.g. "1/2tsp"
@@ -271,7 +269,8 @@ class IngredientLineParser {
 
         String nameHint = null;
         if (cursor < tokens.length) {
-            String joined = String.join(" ", Arrays.copyOfRange(tokens, cursor, tokens.length)).trim();
+            String joined = String.join(" ", Arrays.copyOfRange(tokens, cursor, tokens.length))
+                    .trim();
             if (!joined.isEmpty()) {
                 nameHint = joined;
             }

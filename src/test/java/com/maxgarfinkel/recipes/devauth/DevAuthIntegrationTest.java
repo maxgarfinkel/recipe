@@ -1,5 +1,7 @@
 package com.maxgarfinkel.recipes.devauth;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.maxgarfinkel.recipes.DatabaseCleaner;
 import com.maxgarfinkel.recipes.PostgresTest;
 import com.maxgarfinkel.recipes.user.AppUserRepository;
@@ -13,8 +15,6 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.client.RestClient;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 /** The whole app under the dev profile, with no Auth0 configuration: the dev token works end to end. */
 @PostgresTest
@@ -41,9 +41,12 @@ class DevAuthIntegrationTest {
 
     @Test
     void devTokenReachesTheApiAndCreatesTheDevUser() {
-        HttpStatusCode status = client.get().uri("/api/v1/unit/")
+        HttpStatusCode status = client.get()
+                .uri("/api/v1/unit/")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + DevJwtDecoder.TOKEN)
-                .retrieve().toBodilessEntity().getStatusCode();
+                .retrieve()
+                .toBodilessEntity()
+                .getStatusCode();
 
         assertThat(status.value()).isEqualTo(200);
         assertThat(appUserRepository.findBySub(DevJwtDecoder.SUBJECT)).isPresent();
@@ -51,7 +54,8 @@ class DevAuthIntegrationTest {
 
     @Test
     void otherTokensAreRejected() {
-        HttpStatusCode status = client.get().uri("/api/v1/unit/")
+        HttpStatusCode status = client.get()
+                .uri("/api/v1/unit/")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer not-the-dev-token")
                 .exchange((request, response) -> response.getStatusCode());
 

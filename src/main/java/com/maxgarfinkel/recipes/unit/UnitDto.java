@@ -10,5 +10,4 @@ public class UnitDto {
     private final String abbreviation;
     private final UnitDto base;
     private final Double baseFactor;
-
 }

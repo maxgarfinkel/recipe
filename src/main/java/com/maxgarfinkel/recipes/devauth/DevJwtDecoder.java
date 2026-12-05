@@ -1,11 +1,10 @@
 package com.maxgarfinkel.recipes.devauth;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 
 /** Accepts only {@link #TOKEN}, as the dev user. Registered by {@link DevAuthConfig}; never in production. */
 public class DevJwtDecoder implements JwtDecoder {

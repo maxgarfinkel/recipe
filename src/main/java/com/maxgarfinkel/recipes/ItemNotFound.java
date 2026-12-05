@@ -26,7 +26,7 @@ public class ItemNotFound extends RuntimeException implements ErrorResponse {
     @Override
     @NonNull
     public ProblemDetail getBody() {
-        var problemDetails =  ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, getMessage());
+        var problemDetails = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, getMessage());
         problemDetails.setDetail(entityName + " with id: " + id + " not found");
         return problemDetails;
     }

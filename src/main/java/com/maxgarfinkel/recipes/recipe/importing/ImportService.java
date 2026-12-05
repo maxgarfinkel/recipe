@@ -6,10 +6,9 @@ import com.maxgarfinkel.recipes.ingredient.IngredientDto;
 import com.maxgarfinkel.recipes.ingredient.IngredientService;
 import com.maxgarfinkel.recipes.unit.UnitDto;
 import com.maxgarfinkel.recipes.unit.UnitService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -23,7 +22,8 @@ public class ImportService {
     private final IngredientAliasService ingredientAliasService;
 
     public RecipeImportDraft importFromImage(byte[] imageBytes, String mediaType) {
-        RecipeImportDraft draft = visionRecipeExtractor.extract(imageBytes, mediaType)
+        RecipeImportDraft draft = visionRecipeExtractor
+                .extract(imageBytes, mediaType)
                 .orElseThrow(() -> new RecipeImportException("Could not extract recipe from image"));
         resolveEntities(draft);
         return draft;
@@ -31,7 +31,8 @@ public class ImportService {
 
     public RecipeImportDraft importFromUrl(String url) {
         String html = urlFetcher.fetch(url);
-        RecipeImportDraft draft = recipeExtractor.extract(html, url)
+        RecipeImportDraft draft = recipeExtractor
+                .extract(html, url)
                 .orElseThrow(() -> new RecipeImportException("Could not extract recipe from: " + url));
         resolveEntities(draft);
         return draft;

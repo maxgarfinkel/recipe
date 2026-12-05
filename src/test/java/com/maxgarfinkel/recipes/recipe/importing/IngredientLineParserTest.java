@@ -1,9 +1,9 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
-import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+
+import org.junit.jupiter.api.Test;
 
 class IngredientLineParserTest {
 
@@ -185,7 +185,7 @@ class IngredientLineParserTest {
     void pluralUnit_canonicalisedToSingularHint() {
         var result = IngredientLineParser.parse("3 teaspoons vanilla extract");
         assertThat(result.quantity()).isEqualTo(3.0);
-        assertThat(result.unitNameHint()).isEqualTo("tsp");   // canonical form
+        assertThat(result.unitNameHint()).isEqualTo("tsp"); // canonical form
         assertThat(result.ingredientNameHint()).isEqualTo("vanilla extract");
     }
 

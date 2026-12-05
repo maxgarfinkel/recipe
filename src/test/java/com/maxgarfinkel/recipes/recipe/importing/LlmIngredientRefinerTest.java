@@ -1,12 +1,5 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -14,6 +7,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class LlmIngredientRefinerTest {
 
@@ -33,8 +32,8 @@ class LlmIngredientRefinerTest {
                 .thenAnswer(inv -> ((String) inv.getArgument(0))
                         .replace("{ingredients}", inv.getArgument(1))
                         .replace("{context}", ""));
-        refiner = new LlmIngredientRefiner(anthropicClient, objectMapper, promptBuilder,
-                "claude-haiku-4-5-20251001", TEST_PROMPT_TEMPLATE);
+        refiner = new LlmIngredientRefiner(
+                anthropicClient, objectMapper, promptBuilder, "claude-haiku-4-5-20251001", TEST_PROMPT_TEMPLATE);
         when(anthropicClient.isConfigured()).thenReturn(true);
     }
 
@@ -63,7 +62,8 @@ class LlmIngredientRefinerTest {
 
     @Test
     void successfulResponse_parsesLines() throws Exception {
-        String json = "[{\"rawText\":\"2 finely chopped onions\",\"quantity\":2,\"unitName\":\"unit\",\"ingredientName\":\"onion\"}]";
+        String json =
+                "[{\"rawText\":\"2 finely chopped onions\",\"quantity\":2,\"unitName\":\"unit\",\"ingredientName\":\"onion\"}]";
         when(anthropicClient.sendMessages(any(), any())).thenReturn(llmResponse(json));
 
         var result = refiner.refine(List.of("2 finely chopped onions"));
@@ -75,13 +75,14 @@ class LlmIngredientRefinerTest {
         assertThat(lines.getFirst().getQuantity()).isEqualTo(2.0);
         assertThat(lines.getFirst().getUnitNameHint()).isEqualTo("unit");
         assertThat(lines.getFirst().getIngredientNameHint()).isEqualTo("onion");
-        verify(anthropicClient).sendMessages(
-                eq(AnthropicCall.ingredientRefinement("[\"2 finely chopped onions\"]")), any());
+        verify(anthropicClient)
+                .sendMessages(eq(AnthropicCall.ingredientRefinement("[\"2 finely chopped onions\"]")), any());
     }
 
     @Test
     void nullQuantityAndUnit_parsedCorrectly() throws Exception {
-        String json = "[{\"rawText\":\"salt to taste\",\"quantity\":null,\"unitName\":null,\"ingredientName\":\"salt\"}]";
+        String json =
+                "[{\"rawText\":\"salt to taste\",\"quantity\":null,\"unitName\":null,\"ingredientName\":\"salt\"}]";
         when(anthropicClient.sendMessages(any(), any())).thenReturn(llmResponse(json));
 
         var result = refiner.refine(List.of("salt to taste"));
@@ -95,7 +96,8 @@ class LlmIngredientRefinerTest {
 
     @Test
     void responseWrappedInMarkdownFences_stillParsed() throws Exception {
-        String fenced = "```json\n[{\"rawText\":\"1 egg\",\"quantity\":1,\"unitName\":\"unit\",\"ingredientName\":\"egg\"}]\n```";
+        String fenced =
+                "```json\n[{\"rawText\":\"1 egg\",\"quantity\":1,\"unitName\":\"unit\",\"ingredientName\":\"egg\"}]\n```";
         when(anthropicClient.sendMessages(any(), any())).thenReturn(llmResponse(fenced));
 
         var result = refiner.refine(List.of("1 egg"));
@@ -107,8 +109,8 @@ class LlmIngredientRefinerTest {
     @Test
     void mismatchedArraySize_returnsEmpty() throws Exception {
         // LLM returns 2 items for 1 input
-        String json = "[{\"rawText\":\"1 egg\",\"quantity\":1,\"unitName\":\"unit\",\"ingredientName\":\"egg\"}," +
-                "{\"rawText\":\"extra\",\"quantity\":null,\"unitName\":null,\"ingredientName\":\"extra\"}]";
+        String json = "[{\"rawText\":\"1 egg\",\"quantity\":1,\"unitName\":\"unit\",\"ingredientName\":\"egg\"},"
+                + "{\"rawText\":\"extra\",\"quantity\":null,\"unitName\":null,\"ingredientName\":\"extra\"}]";
         when(anthropicClient.sendMessages(any(), any())).thenReturn(llmResponse(json));
 
         var result = refiner.refine(List.of("1 egg"));
@@ -127,8 +129,9 @@ class LlmIngredientRefinerTest {
 
     @Test
     void malformedJsonResponse_returnsEmpty() throws Exception {
-        when(anthropicClient.sendMessages(any(), any())).thenReturn(
-                objectMapper.readTree("{\"content\": [{\"type\": \"text\", \"text\": \"{not an array}\"}]}"));
+        when(anthropicClient.sendMessages(any(), any()))
+                .thenReturn(
+                        objectMapper.readTree("{\"content\": [{\"type\": \"text\", \"text\": \"{not an array}\"}]}"));
 
         var result = refiner.refine(List.of("200g flour"));
 

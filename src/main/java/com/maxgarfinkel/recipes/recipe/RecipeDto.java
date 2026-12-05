@@ -1,8 +1,7 @@
 package com.maxgarfinkel.recipes.recipe;
 
-import lombok.Data;
-
 import java.util.List;
+import lombok.Data;
 
 @Data
 public class RecipeDto {
@@ -12,5 +11,4 @@ public class RecipeDto {
     private final Integer servings;
     private final List<IngredientQuantityDto> ingredientQuantities;
     private final String sourceUrl;
-
 }

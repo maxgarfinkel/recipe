@@ -1,10 +1,9 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
+import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-
-import java.util.Optional;
 
 @Component
 public class UrlFetcher {
@@ -21,9 +20,6 @@ public class UrlFetcher {
 
     public String fetch(String url) {
         Optional<String> fixture = fixturePages == null ? Optional.empty() : fixturePages.find(url);
-        return fixture.orElseGet(() -> restClient.get()
-                .uri(url)
-                .retrieve()
-                .body(String.class));
+        return fixture.orElseGet(() -> restClient.get().uri(url).retrieve().body(String.class));
     }
 }

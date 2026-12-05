@@ -9,6 +9,7 @@ public class Unit {
     @Id
     @Getter
     private Long id;
+
     private String name;
     private String abbreviation;
 
@@ -20,7 +21,7 @@ public class Unit {
     private Double baseFactor;
 
     public UnitDto toDto() {
-        if(base == null) {
+        if (base == null) {
             return new UnitDto(id, name, abbreviation, null, baseFactor);
         }
         return new UnitDto(id, name, abbreviation, base.toDto(), baseFactor);

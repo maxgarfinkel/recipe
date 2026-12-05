@@ -3,13 +3,12 @@ package com.maxgarfinkel.recipes.recipe;
 import com.maxgarfinkel.recipes.ingredient.Ingredient;
 import com.maxgarfinkel.recipes.unit.Unit;
 import jakarta.persistence.*;
-import lombok.Setter;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.Setter;
 
 @Entity
 public class Recipe {
@@ -52,25 +51,23 @@ public class Recipe {
         setAllIngredientQuantities(recipeDto, ingredients, unitMap);
     }
 
-    private void setAllIngredientQuantities(RecipeDto recipeDto, List<Ingredient> ingredients, Map<Long, Unit> unitMap) {
-        if(ingredientQuantities != null) {
+    private void setAllIngredientQuantities(
+            RecipeDto recipeDto, List<Ingredient> ingredients, Map<Long, Unit> unitMap) {
+        if (ingredientQuantities != null) {
             this.ingredientQuantities.clear();
         }
-        Map<Long, Ingredient> ingredientMap = ingredients.stream()
-                .collect(Collectors.toMap(Ingredient::getId, Function.identity()));
+        Map<Long, Ingredient> ingredientMap =
+                ingredients.stream().collect(Collectors.toMap(Ingredient::getId, Function.identity()));
 
-        recipeDto.getIngredientQuantities()
-                .forEach(iqDto -> {
-                    var ingredient = ingredientMap.get(iqDto.getIngredient().getId());
-                    Unit unit = iqDto.getUnit() != null
-                            ? unitMap.get(iqDto.getUnit().getId())
-                            : ingredient.getDefaultUnit();
-                    this.setIngredientQuantity(ingredient, unit, iqDto.getQuantity());
-                });
+        recipeDto.getIngredientQuantities().forEach(iqDto -> {
+            var ingredient = ingredientMap.get(iqDto.getIngredient().getId());
+            Unit unit = iqDto.getUnit() != null ? unitMap.get(iqDto.getUnit().getId()) : ingredient.getDefaultUnit();
+            this.setIngredientQuantity(ingredient, unit, iqDto.getQuantity());
+        });
     }
 
     void setIngredientQuantity(Ingredient ingredient, Unit unit, Double quantity) {
-        if(ingredientQuantities == null) {
+        if (ingredientQuantities == null) {
             ingredientQuantities = new ArrayList<>();
         }
 
@@ -78,8 +75,8 @@ public class Recipe {
     }
 
     public RecipeDto toDto() {
-        List<IngredientQuantityDto> quantityDtos = ingredientQuantities.stream()
-                .map(IngredientQuantity::toDto).toList();
+        List<IngredientQuantityDto> quantityDtos =
+                ingredientQuantities.stream().map(IngredientQuantity::toDto).toList();
         return new RecipeDto(id, name, method, servings, quantityDtos, sourceUrl);
     }
 }

@@ -36,5 +36,4 @@ public class ControllerAdvice extends ResponseEntityExceptionHandler {
         detail.setDetail("A database constraint was violated");
         return detail;
     }
-
 }

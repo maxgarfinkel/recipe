@@ -2,9 +2,8 @@ package com.maxgarfinkel.recipes.recipe.importing;
 
 import com.maxgarfinkel.recipes.ingredient.IngredientDto;
 import com.maxgarfinkel.recipes.unit.UnitDto;
-import lombok.Data;
-
 import java.util.List;
+import lombok.Data;
 
 @Data
 public class RecipeImportDraft {

@@ -1,12 +1,11 @@
 package com.maxgarfinkel.recipes;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 /** The dev seed data applies to a freshly migrated database, can be re-applied, and the app reads it. */
 class SeedDataTest extends SpringTestBase {
@@ -18,14 +17,15 @@ class SeedDataTest extends SpringTestBase {
     @Test
     void appliesTwiceWithTheSameResult() {
         SeedData.apply(jdbcTemplate);
-        List<Integer> first = List.of(count("recipe"), count("ingredient"), count("ingredient_quantity"),
-                count("ingredient_alias"));
+        List<Integer> first =
+                List.of(count("recipe"), count("ingredient"), count("ingredient_quantity"), count("ingredient_alias"));
 
         SeedData.apply(jdbcTemplate);
 
         assertThat(first).containsExactly(3, 15, 19, 1);
-        assertThat(List.of(count("recipe"), count("ingredient"), count("ingredient_quantity"),
-                count("ingredient_alias"))).isEqualTo(first);
+        assertThat(List.of(
+                        count("recipe"), count("ingredient"), count("ingredient_quantity"), count("ingredient_alias")))
+                .isEqualTo(first);
         assertThat(count("unit")).isEqualTo(23);
     }
 
@@ -51,8 +51,12 @@ class SeedDataTest extends SpringTestBase {
             ((ObjectNode) quantity).remove("id");
         }
 
-        JsonNode saved = restClient.post().uri("/api/v1/recipe/")
-                .body(objectMapper.writeValueAsString(seeded)).retrieve().body(JsonNode.class);
+        JsonNode saved = restClient
+                .post()
+                .uri("/api/v1/recipe/")
+                .body(objectMapper.writeValueAsString(seeded))
+                .retrieve()
+                .body(JsonNode.class);
 
         assertThat(saved.path("id").asLong()).isGreaterThan(1000L);
         assertThat(count("recipe")).isEqualTo(4);

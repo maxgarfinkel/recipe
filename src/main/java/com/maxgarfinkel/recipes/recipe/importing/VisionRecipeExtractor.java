@@ -1,14 +1,13 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
@@ -20,11 +19,12 @@ public class VisionRecipeExtractor {
     private final String model;
     private final String extractionPromptTemplate;
 
-    public VisionRecipeExtractor(AnthropicClient anthropicClient,
-                                 RecipeImportDraftParser parser,
-                                 PromptBuilder promptBuilder,
-                                 @Value("${anthropic.vision-model:claude-sonnet-4-6}") String model,
-                                 @Qualifier("visionExtractionPrompt") String extractionPromptTemplate) {
+    public VisionRecipeExtractor(
+            AnthropicClient anthropicClient,
+            RecipeImportDraftParser parser,
+            PromptBuilder promptBuilder,
+            @Value("${anthropic.vision-model:claude-sonnet-4-6}") String model,
+            @Qualifier("visionExtractionPrompt") String extractionPromptTemplate) {
         this.anthropicClient = anthropicClient;
         this.parser = parser;
         this.promptBuilder = promptBuilder;
@@ -44,24 +44,37 @@ public class VisionRecipeExtractor {
         String base64Image = Base64.getEncoder().encodeToString(imageBytes);
 
         Map<String, Object> requestBody = Map.of(
-                "model", model,
-                "max_tokens", 2048,
-                "messages", List.of(Map.of(
-                        "role", "user",
-                        "content", List.of(
-                                Map.of("type", "image", "source", Map.of(
-                                        "type", "base64",
-                                        "media_type", mediaType,
-                                        "data", base64Image
-                                )),
-                                Map.of("type", "text", "text", promptBuilder.buildImagePrompt(extractionPromptTemplate))
-                        )
-                ))
-        );
+                "model",
+                model,
+                "max_tokens",
+                2048,
+                "messages",
+                List.of(Map.of(
+                        "role",
+                        "user",
+                        "content",
+                        List.of(
+                                Map.of(
+                                        "type",
+                                        "image",
+                                        "source",
+                                        Map.of(
+                                                "type", "base64",
+                                                "media_type", mediaType,
+                                                "data", base64Image)),
+                                Map.of(
+                                        "type",
+                                        "text",
+                                        "text",
+                                        promptBuilder.buildImagePrompt(extractionPromptTemplate))))));
 
         try {
-            String content = anthropicClient.sendMessages(AnthropicCall.visionExtraction(imageBytes), requestBody)
-                    .path("content").path(0).path("text").asText();
+            String content = anthropicClient
+                    .sendMessages(AnthropicCall.visionExtraction(imageBytes), requestBody)
+                    .path("content")
+                    .path(0)
+                    .path("text")
+                    .asText();
             if (content.isBlank()) {
                 log.warn("Anthropic returned empty content for vision extraction.");
                 return Optional.empty();

@@ -1,10 +1,9 @@
 package com.maxgarfinkel.recipes.ingredient;
 
 import com.maxgarfinkel.recipes.PageResponse;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -20,15 +19,14 @@ public class IngredientController {
     }
 
     @GetMapping("/page")
-    PageResponse<IngredientDto> page(@RequestParam(defaultValue = "0") int page,
-                                     @RequestParam(defaultValue = "20") int size) {
+    PageResponse<IngredientDto> page(
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return ingredientService.getPageAsDto(page, size);
     }
 
     @PostMapping("/")
     IngredientDto add(@RequestBody IngredientDto ingredientDto) {
-        return ingredientService.create(ingredientDto.getName(),
-                ingredientDto.getUnitId());
+        return ingredientService.create(ingredientDto.getName(), ingredientDto.getUnitId());
     }
 
     @PutMapping("/{id}")

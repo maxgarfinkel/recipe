@@ -1,17 +1,16 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class StubAnthropicClientTest {
 
@@ -73,7 +72,8 @@ class StubAnthropicClientTest {
                 fixture("b.json", fixtureJson("TEXT_EXTRACTION", "soup", "b")),
                 fixture("a.json", fixtureJson("TEXT_EXTRACTION", "soup", "a")));
 
-        assertThat(text(client.sendMessages(AnthropicCall.textExtraction("tomato soup"), null))).isEqualTo("a");
+        assertThat(text(client.sendMessages(AnthropicCall.textExtraction("tomato soup"), null)))
+                .isEqualTo("a");
     }
 
     @Test
@@ -84,8 +84,10 @@ class StubAnthropicClientTest {
                 fixture("exact.json", fixtureJson("VISION_EXTRACTION", hash, "exact")),
                 fixture("default.json", fixtureJson("VISION_EXTRACTION", null, "default")));
 
-        assertThat(text(client.sendMessages(AnthropicCall.visionExtraction(image), null))).isEqualTo("exact");
-        assertThat(text(client.sendMessages(AnthropicCall.visionExtraction(new byte[]{9}), null))).isEqualTo("default");
+        assertThat(text(client.sendMessages(AnthropicCall.visionExtraction(image), null)))
+                .isEqualTo("exact");
+        assertThat(text(client.sendMessages(AnthropicCall.visionExtraction(new byte[] {9}), null)))
+                .isEqualTo("default");
     }
 
     @Test
@@ -95,14 +97,15 @@ class StubAnthropicClientTest {
         ((com.fasterxml.jackson.databind.node.ObjectNode) client.sendMessages(AnthropicCall.textExtraction("x"), null))
                 .removeAll();
 
-        assertThat(text(client.sendMessages(AnthropicCall.textExtraction("x"), null))).isEqualTo("same");
+        assertThat(text(client.sendMessages(AnthropicCall.textExtraction("x"), null)))
+                .isEqualTo("same");
     }
 
     @Test
     void rejectsTwoDefaultsForOnePurpose() {
         assertThatThrownBy(() -> stub(
-                fixture("a.json", fixtureJson("TEXT_EXTRACTION", null, "a")),
-                fixture("b.json", fixtureJson("TEXT_EXTRACTION", null, "b"))))
+                        fixture("a.json", fixtureJson("TEXT_EXTRACTION", null, "a")),
+                        fixture("b.json", fixtureJson("TEXT_EXTRACTION", null, "b"))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("More than one default");
     }
@@ -120,23 +123,28 @@ class StubAnthropicClientTest {
     /** The fixtures shipped for the dev profile load, and every recipe they return passes the schema check. */
     @Test
     void shippedFixturesAreValid() throws Exception {
-        Resource[] shipped = new PathMatchingResourcePatternResolver()
-                .getResources("classpath*:dev-fixtures/anthropic/*.json");
+        Resource[] shipped =
+                new PathMatchingResourcePatternResolver().getResources("classpath*:dev-fixtures/anthropic/*.json");
         StubAnthropicClient client = new StubAnthropicClient(List.of(shipped), objectMapper);
         RecipeImportDraftParser parser = new RecipeImportDraftParser(objectMapper);
 
-        assertThat(client.fixtures()).extracting(StubAnthropicClient.Fixture::purpose)
+        assertThat(client.fixtures())
+                .extracting(StubAnthropicClient.Fixture::purpose)
                 .contains(AnthropicCall.Purpose.values());
         for (StubAnthropicClient.Fixture f : client.fixtures()) {
             String content = text(f.response());
             if (f.purpose() == AnthropicCall.Purpose.INGREDIENT_REFINEMENT) {
-                assertThat(objectMapper.readTree(content).isArray()).as(f.name()).isTrue();
+                assertThat(objectMapper.readTree(content).isArray())
+                        .as(f.name())
+                        .isTrue();
             } else {
-                assertThat(parser.parse(content, null, "STUB").getName()).as(f.name()).isNotBlank();
+                assertThat(parser.parse(content, null, "STUB").getName())
+                        .as(f.name())
+                        .isNotBlank();
             }
         }
         // Text extraction and vision always have an answer, so import works for any page or photo.
         assertThat(client.find(AnthropicCall.textExtraction("any page"))).isPresent();
-        assertThat(client.find(AnthropicCall.visionExtraction(new byte[]{42}))).isPresent();
+        assertThat(client.find(AnthropicCall.visionExtraction(new byte[] {42}))).isPresent();
     }
 }

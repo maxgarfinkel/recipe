@@ -1,13 +1,12 @@
 package com.maxgarfinkel.recipes;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 /** Keeps the Testcontainers Postgres image in step with production. Needs no Docker. */
 class TestDatabaseImageTest {

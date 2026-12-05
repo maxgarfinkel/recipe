@@ -2,15 +2,14 @@ package com.maxgarfinkel.recipes.recipe.importing;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
@@ -22,11 +21,12 @@ public class LlmIngredientRefiner {
     private final String model;
     private final String promptTemplate;
 
-    public LlmIngredientRefiner(AnthropicClient anthropicClient,
-                                ObjectMapper objectMapper,
-                                PromptBuilder promptBuilder,
-                                @Value("${anthropic.llm-model:claude-haiku-4-5-20251001}") String model,
-                                @Qualifier("ingredientRefinementPrompt") String promptTemplate) {
+    public LlmIngredientRefiner(
+            AnthropicClient anthropicClient,
+            ObjectMapper objectMapper,
+            PromptBuilder promptBuilder,
+            @Value("${anthropic.llm-model:claude-haiku-4-5-20251001}") String model,
+            @Qualifier("ingredientRefinementPrompt") String promptTemplate) {
         this.anthropicClient = anthropicClient;
         this.objectMapper = objectMapper;
         this.promptBuilder = promptBuilder;
@@ -48,13 +48,14 @@ public class LlmIngredientRefiner {
             String ingredientsJson = objectMapper.writeValueAsString(rawIngredients);
             String prompt = promptBuilder.buildIngredientPrompt(promptTemplate, ingredientsJson);
             Map<String, Object> requestBody = Map.of(
-                    "model", model,
-                    "max_tokens", 1024,
-                    "messages", List.of(Map.of("role", "user", "content", prompt))
-            );
+                    "model", model, "max_tokens", 1024, "messages", List.of(Map.of("role", "user", "content", prompt)));
 
-            String content = anthropicClient.sendMessages(AnthropicCall.ingredientRefinement(ingredientsJson), requestBody)
-                    .path("content").path(0).path("text").asText();
+            String content = anthropicClient
+                    .sendMessages(AnthropicCall.ingredientRefinement(ingredientsJson), requestBody)
+                    .path("content")
+                    .path(0)
+                    .path("text")
+                    .asText();
             if (content.isBlank()) {
                 log.warn("Ingredient refinement returned empty content from LLM.");
                 return Optional.empty();
@@ -66,8 +67,10 @@ public class LlmIngredientRefiner {
                 return Optional.empty();
             }
             if (array.size() != rawIngredients.size()) {
-                log.warn("Ingredient refinement returned {} items for {} inputs — ignoring.",
-                        array.size(), rawIngredients.size());
+                log.warn(
+                        "Ingredient refinement returned {} items for {} inputs — ignoring.",
+                        array.size(),
+                        rawIngredients.size());
                 return Optional.empty();
             }
 

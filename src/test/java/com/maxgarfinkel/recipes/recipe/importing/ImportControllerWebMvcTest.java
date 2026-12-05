@@ -1,8 +1,16 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.maxgarfinkel.recipes.SecurityConfig;
 import com.maxgarfinkel.recipes.user.AppUserService;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -11,15 +19,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.BDDMockito.given;
-import static org.springframework.http.MediaType.APPLICATION_JSON;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ImportController.class)
 @Import(SecurityConfig.class)
@@ -55,8 +54,7 @@ class ImportControllerWebMvcTest {
                 .andExpectAll(
                         status().isOk(),
                         jsonPath("$.name").value("Pasta"),
-                        jsonPath("$.servings").value(4)
-                );
+                        jsonPath("$.servings").value(4));
     }
 
     @Test
@@ -84,8 +82,6 @@ class ImportControllerWebMvcTest {
                         .contentType(APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("url", "https://example.com"))))
                 .andExpectAll(
-                        status().isUnprocessableEntity(),
-                        jsonPath("$.detail").value("Could not extract recipe")
-                );
+                        status().isUnprocessableEntity(), jsonPath("$.detail").value("Could not extract recipe"));
     }
 }

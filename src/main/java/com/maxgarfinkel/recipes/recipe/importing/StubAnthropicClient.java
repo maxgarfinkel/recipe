@@ -2,15 +2,14 @@ package com.maxgarfinkel.recipes.recipe.importing;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.Resource;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 
 /**
  * Replays recorded Messages API responses instead of calling Anthropic: free, offline and deterministic.
@@ -47,8 +46,8 @@ public class StubAnthropicClient implements AnthropicClient {
                     .map(Fixture::name)
                     .toList();
             if (defaults.size() > 1) {
-                throw new IllegalStateException("More than one default Anthropic stub fixture for " + purpose
-                        + ": " + defaults + ". Give all but one an inputContains.");
+                throw new IllegalStateException("More than one default Anthropic stub fixture for " + purpose + ": "
+                        + defaults + ". Give all but one an inputContains.");
             }
         }
         this.fixtures = List.copyOf(loaded);
@@ -62,8 +61,9 @@ public class StubAnthropicClient implements AnthropicClient {
 
     @Override
     public JsonNode sendMessages(AnthropicCall call, Object requestBody) {
-        Fixture fixture = find(call).orElseThrow(() -> new AnthropicApiException(
-                "No Anthropic stub fixture for " + call.purpose() + " matches this input, and there is no default."
+        Fixture fixture = find(call)
+                .orElseThrow(() -> new AnthropicApiException("No Anthropic stub fixture for " + call.purpose()
+                        + " matches this input, and there is no default."
                         + " Add one under dev-fixtures/anthropic/, or set ANTHROPIC_MODE=real."));
         log.info("Anthropic stub: {} answered from fixture {}", call.purpose(), fixture.name());
         return fixture.response().deepCopy();

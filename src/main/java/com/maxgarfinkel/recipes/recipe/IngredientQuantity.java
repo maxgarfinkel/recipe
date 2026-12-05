@@ -32,9 +32,7 @@ public class IngredientQuantity {
         this.quantity = quantity;
     }
 
-    public IngredientQuantity() {
-
-    }
+    public IngredientQuantity() {}
 
     public IngredientQuantityDto toDto() {
         return new IngredientQuantityDto(id, quantity, ingredient.toDto(), unit != null ? unit.toDto() : null);

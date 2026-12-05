@@ -1,15 +1,14 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 @Component
 @Order(2)
@@ -24,11 +23,12 @@ public class LlmExtractor implements RecipeExtractor {
     private final String model;
     private final String promptTemplate;
 
-    public LlmExtractor(AnthropicClient anthropicClient,
-                        RecipeImportDraftParser parser,
-                        PromptBuilder promptBuilder,
-                        @Value("${anthropic.llm-model:claude-haiku-4-5-20251001}") String model,
-                        @Qualifier("llmExtractionPrompt") String promptTemplate) {
+    public LlmExtractor(
+            AnthropicClient anthropicClient,
+            RecipeImportDraftParser parser,
+            PromptBuilder promptBuilder,
+            @Value("${anthropic.llm-model:claude-haiku-4-5-20251001}") String model,
+            @Qualifier("llmExtractionPrompt") String promptTemplate) {
         this.anthropicClient = anthropicClient;
         this.parser = parser;
         this.promptBuilder = promptBuilder;
@@ -45,12 +45,18 @@ public class LlmExtractor implements RecipeExtractor {
         try {
             String text = extractReadableText(html);
             Map<String, Object> requestBody = Map.of(
-                    "model", model,
-                    "max_tokens", 2048,
-                    "messages", List.of(Map.of("role", "user", "content", promptBuilder.buildTextPrompt(promptTemplate, text)))
-            );
-            String content = anthropicClient.sendMessages(AnthropicCall.textExtraction(text), requestBody)
-                    .path("content").path(0).path("text").asText();
+                    "model",
+                    model,
+                    "max_tokens",
+                    2048,
+                    "messages",
+                    List.of(Map.of("role", "user", "content", promptBuilder.buildTextPrompt(promptTemplate, text))));
+            String content = anthropicClient
+                    .sendMessages(AnthropicCall.textExtraction(text), requestBody)
+                    .path("content")
+                    .path(0)
+                    .path("text")
+                    .asText();
             return Optional.of(parser.parse(content, sourceUrl, "LLM"));
         } catch (RecipeSchemaValidationException e) {
             return Optional.empty(); // already logged by parser
@@ -67,6 +73,4 @@ public class LlmExtractor implements RecipeExtractor {
         String text = Jsoup.parse(html).text();
         return text.length() > MAX_TEXT_LENGTH ? text.substring(0, MAX_TEXT_LENGTH) : text;
     }
-
-
 }

@@ -1,21 +1,20 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
 import com.maxgarfinkel.recipes.ingredient.IngredientAliasService;
 import com.maxgarfinkel.recipes.ingredient.IngredientDto;
 import com.maxgarfinkel.recipes.ingredient.IngredientService;
 import com.maxgarfinkel.recipes.unit.UnitDto;
 import com.maxgarfinkel.recipes.unit.UnitService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class ImportServiceTest {
 
@@ -35,7 +34,13 @@ class ImportServiceTest {
         UnitService unitService = mock(UnitService.class);
         IngredientService ingredientService = mock(IngredientService.class);
         IngredientAliasService ingredientAliasService = mock(IngredientAliasService.class);
-        importService = new ImportService(urlFetcher, recipeExtractor, visionRecipeExtractor, unitService, ingredientService, ingredientAliasService);
+        importService = new ImportService(
+                urlFetcher,
+                recipeExtractor,
+                visionRecipeExtractor,
+                unitService,
+                ingredientService,
+                ingredientAliasService);
 
         when(urlFetcher.fetch(anyString())).thenReturn("<html/>");
         when(unitService.getUnitsAsDtos()).thenReturn(List.of(gramUnit, cupUnit, noAbbrevUnit));
@@ -102,7 +107,8 @@ class ImportServiceTest {
 
         var result = importService.importFromUrl("https://example.com");
 
-        assertThat(result.getIngredientLines().getFirst().getResolvedIngredient()).isEqualTo(flourIngredient);
+        assertThat(result.getIngredientLines().getFirst().getResolvedIngredient())
+                .isEqualTo(flourIngredient);
     }
 
     @Test
@@ -112,7 +118,8 @@ class ImportServiceTest {
 
         var result = importService.importFromUrl("https://example.com");
 
-        assertThat(result.getIngredientLines().getFirst().getResolvedIngredient()).isEqualTo(flourIngredient);
+        assertThat(result.getIngredientLines().getFirst().getResolvedIngredient())
+                .isEqualTo(flourIngredient);
     }
 
     @Test
@@ -159,8 +166,12 @@ class ImportServiceTest {
         when(recipeExtractor.extract(anyString(), anyString())).thenReturn(Optional.of(draft));
 
         // noAbbrevUnit (abbreviation=null) is in the list — must not cause NPE
-        assertThat(importService.importFromUrl("https://example.com")
-                .getIngredientLines().getFirst().getResolvedUnit()).isEqualTo(gramUnit);
+        assertThat(importService
+                        .importFromUrl("https://example.com")
+                        .getIngredientLines()
+                        .getFirst()
+                        .getResolvedUnit())
+                .isEqualTo(gramUnit);
     }
 
     @Test
@@ -174,5 +185,4 @@ class ImportServiceTest {
         assertThat(line.getResolvedIngredient()).isNull();
         assertThat(line.getResolvedUnit()).isNull();
     }
-
 }

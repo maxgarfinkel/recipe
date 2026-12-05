@@ -1,11 +1,10 @@
 package com.maxgarfinkel.recipes.devauth;
 
+import java.util.Set;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
-
-import java.util.Set;
 
 /**
  * Always active. Fails startup if the dev auth bypass ({@link DevJwtDecoder}) is registered and either

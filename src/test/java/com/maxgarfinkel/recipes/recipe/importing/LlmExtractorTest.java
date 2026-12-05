@@ -1,10 +1,5 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -13,10 +8,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 class LlmExtractorTest {
 
-    private static final String TEST_PROMPT_TEMPLATE =
-            "Extract the recipe and return ONLY JSON.\n\nText:\n{text}";
+    private static final String TEST_PROMPT_TEMPLATE = "Extract the recipe and return ONLY JSON.\n\nText:\n{text}";
 
     private AnthropicClient anthropicClient;
     private LlmExtractor extractor;
@@ -30,7 +29,8 @@ class LlmExtractorTest {
         PromptBuilder promptBuilder = mock(PromptBuilder.class);
         when(promptBuilder.buildTextPrompt(any(), any()))
                 .thenAnswer(inv -> ((String) inv.getArgument(0)).replace("{text}", inv.getArgument(1)));
-        extractor = new LlmExtractor(anthropicClient, parser, promptBuilder, "claude-haiku-4-5-20251001", TEST_PROMPT_TEMPLATE);
+        extractor = new LlmExtractor(
+                anthropicClient, parser, promptBuilder, "claude-haiku-4-5-20251001", TEST_PROMPT_TEMPLATE);
         when(anthropicClient.isConfigured()).thenReturn(true);
     }
 
@@ -55,10 +55,12 @@ class LlmExtractorTest {
 
     @Test
     void successfulApiResponse_populatesDraft() throws Exception {
-        String json = "{\"name\":\"Cake\",\"servings\":4,\"method\":\"Mix and bake.\",\"ingredients\":[{\"rawText\":\"2 cups flour\",\"quantity\":2,\"unitName\":\"cup\",\"ingredientName\":\"flour\"}]}";
+        String json =
+                "{\"name\":\"Cake\",\"servings\":4,\"method\":\"Mix and bake.\",\"ingredients\":[{\"rawText\":\"2 cups flour\",\"quantity\":2,\"unitName\":\"cup\",\"ingredientName\":\"flour\"}]}";
         when(anthropicClient.sendMessages(any(), any())).thenReturn(anthropicResponse(json));
 
-        var result = extractor.extract("<html><body>Cake recipe: 2 cups flour, mix and bake.</body></html>", "https://example.com");
+        var result = extractor.extract(
+                "<html><body>Cake recipe: 2 cups flour, mix and bake.</body></html>", "https://example.com");
 
         assertThat(result).isPresent();
         var draft = result.get();
@@ -68,7 +70,8 @@ class LlmExtractorTest {
         assertThat(draft.getExtractionSource()).isEqualTo("LLM");
         assertThat(draft.getIngredientLines()).hasSize(1);
         assertThat(draft.getIngredientLines().getFirst().getUnitNameHint()).isEqualTo("cup");
-        assertThat(draft.getIngredientLines().getFirst().getIngredientNameHint()).isEqualTo("flour");
+        assertThat(draft.getIngredientLines().getFirst().getIngredientNameHint())
+                .isEqualTo("flour");
     }
 
     @Test
@@ -82,8 +85,9 @@ class LlmExtractorTest {
 
     @Test
     void malformedJsonResponse_returnsEmpty() throws Exception {
-        when(anthropicClient.sendMessages(any(), any())).thenReturn(
-                objectMapper.readTree("{\"content\": [{\"type\": \"text\", \"text\": \"{not valid json}\"}]}"));
+        when(anthropicClient.sendMessages(any(), any()))
+                .thenReturn(
+                        objectMapper.readTree("{\"content\": [{\"type\": \"text\", \"text\": \"{not valid json}\"}]}"));
 
         var result = extractor.extract("<html><body>A recipe</body></html>", "https://example.com");
 
@@ -92,7 +96,8 @@ class LlmExtractorTest {
 
     @Test
     void responseWrappedInMarkdownFences_stillParsedCorrectly() throws Exception {
-        String fencedContent = "```json\n{\"name\":\"Soup\",\"servings\":2,\"method\":\"Boil.\",\"ingredients\":[]}\n```";
+        String fencedContent =
+                "```json\n{\"name\":\"Soup\",\"servings\":2,\"method\":\"Boil.\",\"ingredients\":[]}\n```";
         when(anthropicClient.sendMessages(any(), any())).thenReturn(anthropicResponse(fencedContent));
 
         var result = extractor.extract("<html><body>Soup recipe</body></html>", "https://example.com");
@@ -104,8 +109,9 @@ class LlmExtractorTest {
     @Test
     void responseFailsSchemaValidation_returnsEmpty() throws Exception {
         // Valid JSON but missing required "name" and "ingredients" fields
-        when(anthropicClient.sendMessages(any(), any())).thenReturn(
-                objectMapper.readTree("{\"content\": [{\"type\": \"text\", \"text\": \"{\\\"foo\\\": \\\"bar\\\"}\"}]}"));
+        when(anthropicClient.sendMessages(any(), any()))
+                .thenReturn(objectMapper.readTree(
+                        "{\"content\": [{\"type\": \"text\", \"text\": \"{\\\"foo\\\": \\\"bar\\\"}\"}]}"));
 
         var result = extractor.extract("<html><body>A recipe</body></html>", "https://example.com");
 
@@ -119,6 +125,10 @@ class LlmExtractorTest {
 
         extractor.extract("<html><body>Cake</body></html>", "https://example.com");
 
-        verify(anthropicClient).sendMessages(argThat(call -> call.purpose() == AnthropicCall.Purpose.TEXT_EXTRACTION && call.input().equals("Cake")), argThat(body -> body.toString().contains("claude-haiku-4-5-20251001")));
+        verify(anthropicClient)
+                .sendMessages(
+                        argThat(call -> call.purpose() == AnthropicCall.Purpose.TEXT_EXTRACTION
+                                && call.input().equals("Cake")),
+                        argThat(body -> body.toString().contains("claude-haiku-4-5-20251001")));
     }
 }

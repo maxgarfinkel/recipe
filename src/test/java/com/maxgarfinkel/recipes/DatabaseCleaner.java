@@ -1,10 +1,9 @@
 package com.maxgarfinkel.recipes;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Empties every table in the public schema and restarts every sequence, reading both from the catalog so new
@@ -17,8 +16,7 @@ public final class DatabaseCleaner {
 
     static final Set<String> REFERENCE_TABLES = Set.of("flyway_schema_history", "unit");
 
-    private DatabaseCleaner() {
-    }
+    private DatabaseCleaner() {}
 
     public static void clean(JdbcTemplate jdbc) {
         List<String> tables = jdbc.queryForList(

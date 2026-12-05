@@ -6,14 +6,13 @@ import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SpecVersion;
 import com.networknt.schema.ValidationMessage;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
-
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
@@ -25,7 +24,8 @@ public class RecipeImportDraftParser {
     public RecipeImportDraftParser(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
         try (InputStream stream = getClass().getResourceAsStream("/schema/recipe-extraction-schema.json")) {
-            this.schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7).getSchema(stream);
+            this.schema =
+                    JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7).getSchema(stream);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to load recipe extraction JSON schema", e);
         }
@@ -37,9 +37,7 @@ public class RecipeImportDraftParser {
 
         Set<ValidationMessage> errors = schema.validate(root);
         if (!errors.isEmpty()) {
-            String details = errors.stream()
-                    .map(ValidationMessage::getMessage)
-                    .collect(Collectors.joining(", "));
+            String details = errors.stream().map(ValidationMessage::getMessage).collect(Collectors.joining(", "));
             log.warn("Recipe extraction response failed schema validation: {}", details);
             throw new RecipeSchemaValidationException("Schema validation failed: " + details);
         }

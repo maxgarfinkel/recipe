@@ -1,16 +1,15 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class SchemaOrgExtractorTest {
 
@@ -254,10 +253,10 @@ class SchemaOrgExtractorTest {
 
     @Test
     void multipleScriptTags_firstNonRecipeThenRecipe() {
-        String html = "<html><head>" +
-                "<script type=\"application/ld+json\">{\"@type\": \"WebSite\", \"name\": \"MySite\"}</script>" +
-                "<script type=\"application/ld+json\">{\"@type\": \"Recipe\", \"name\": \"Cookies\", \"recipeIngredient\": [], \"recipeInstructions\": []}</script>" +
-                "</head></html>";
+        String html = "<html><head>"
+                + "<script type=\"application/ld+json\">{\"@type\": \"WebSite\", \"name\": \"MySite\"}</script>"
+                + "<script type=\"application/ld+json\">{\"@type\": \"Recipe\", \"name\": \"Cookies\", \"recipeIngredient\": [], \"recipeInstructions\": []}</script>"
+                + "</head></html>";
 
         var result = extractor.extract(html, "https://example.com");
 

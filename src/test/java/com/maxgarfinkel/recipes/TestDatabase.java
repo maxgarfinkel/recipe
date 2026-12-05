@@ -17,8 +17,7 @@ public final class TestDatabase {
 
     private static PostgreSQLContainer<?> container;
 
-    private TestDatabase() {
-    }
+    private TestDatabase() {}
 
     public static synchronized PostgreSQLContainer<?> container() {
         if (container == null) {
@@ -28,7 +27,8 @@ public final class TestDatabase {
             } catch (RuntimeException e) {
                 throw new IllegalStateException(
                         "Could not start the test Postgres container. DB-backed tests need a running Docker daemon: "
-                                + "start Docker and retry. (`make check` runs only the tests that need no Docker.)", e);
+                                + "start Docker and retry. (`make check` runs only the tests that need no Docker.)",
+                        e);
             }
             container = c;
         }
@@ -41,10 +41,10 @@ public final class TestDatabase {
         public void initialize(ConfigurableApplicationContext context) {
             PostgreSQLContainer<?> c = container();
             TestPropertyValues.of(
-                    "spring.datasource.url=" + c.getJdbcUrl(),
-                    "spring.datasource.username=" + c.getUsername(),
-                    "spring.datasource.password=" + c.getPassword()
-            ).applyTo(context.getEnvironment());
+                            "spring.datasource.url=" + c.getJdbcUrl(),
+                            "spring.datasource.username=" + c.getUsername(),
+                            "spring.datasource.password=" + c.getPassword())
+                    .applyTo(context.getEnvironment());
         }
     }
 }

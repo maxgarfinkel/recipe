@@ -1,12 +1,12 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -14,11 +14,10 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.Stream;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 
 class RecordingAnthropicClientTest {
 
@@ -44,7 +43,8 @@ class RecordingAnthropicClientTest {
         try (Stream<Path> list = Files.list(dir)) {
             files = list.toList();
         }
-        assertThat(files).extracting(p -> p.getFileName().toString())
+        assertThat(files)
+                .extracting(p -> p.getFileName().toString())
                 .containsExactly("ingredient-refinement-20261205-101530-1.json");
         List<Resource> resources = List.of(new FileSystemResource(files.getFirst()));
         StubAnthropicClient stub = new StubAnthropicClient(resources, objectMapper);
@@ -59,7 +59,8 @@ class RecordingAnthropicClientTest {
                 .thenReturn(objectMapper.readTree("{\"content\": [{\"type\": \"text\", \"text\": \"{}\"}]}"));
         String page = "x".repeat(RecordingAnthropicClient.MAX_MATCH_LENGTH + 50);
 
-        new RecordingAnthropicClient(real, objectMapper, dir, clock).sendMessages(AnthropicCall.textExtraction(page), null);
+        new RecordingAnthropicClient(real, objectMapper, dir, clock)
+                .sendMessages(AnthropicCall.textExtraction(page), null);
 
         Path file;
         try (Stream<Path> list = Files.list(dir)) {

@@ -2,18 +2,17 @@ package com.maxgarfinkel.recipes.recipe.importing;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 import lombok.RequiredArgsConstructor;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.select.Elements;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 @Component
 @Order(1)
@@ -88,8 +87,7 @@ public class SchemaOrgExtractor implements RecipeExtractor {
         }
 
         List<RecipeImportDraft.ImportedIngredientLine> lines =
-                ingredientRefiner.refine(rawIngredients)
-                        .orElseGet(() -> parseWithRegex(rawIngredients));
+                ingredientRefiner.refine(rawIngredients).orElseGet(() -> parseWithRegex(rawIngredients));
         draft.setIngredientLines(lines);
 
         return draft;
@@ -97,9 +95,7 @@ public class SchemaOrgExtractor implements RecipeExtractor {
 
     private Integer parseServings(JsonNode yieldNode) {
         if (yieldNode.isMissingNode()) return null;
-        String text = yieldNode.isArray()
-                ? yieldNode.path(0).asText("")
-                : yieldNode.asText("");
+        String text = yieldNode.isArray() ? yieldNode.path(0).asText("") : yieldNode.asText("");
         if (text.isEmpty()) return null;
         try {
             // Parse leading integer e.g. "4 servings" → 4

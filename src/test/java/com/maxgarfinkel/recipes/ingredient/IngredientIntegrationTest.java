@@ -1,29 +1,29 @@
 package com.maxgarfinkel.recipes.ingredient;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.maxgarfinkel.recipes.PageResponse;
 import com.maxgarfinkel.recipes.SpringTestBase;
 import com.maxgarfinkel.recipes.unit.UnitDto;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.client.HttpClientErrorException;
-
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class IngredientIntegrationTest extends SpringTestBase {
 
     @Test
     public void canCrudIngredient() throws JsonProcessingException {
 
-        //Create
+        // Create
         var unit = new UnitDto(1L, "gram", "g", null, 1.0);
         var ingredientDto = new IngredientDto("basil", null, unit);
         String createJson = objectMapper.writeValueAsString(ingredientDto);
-        ingredientDto = restClient.post()
+        ingredientDto = restClient
+                .post()
                 .uri("/api/v1/ingredient/")
                 .body(createJson)
                 .retrieve()
@@ -32,20 +32,17 @@ public class IngredientIntegrationTest extends SpringTestBase {
         assertThat(ingredientDto.getName()).isEqualTo("basil");
         assertThat(ingredientDto.getDefaultUnit().getName()).isEqualTo("Gram");
 
-        //Retrieve
-        List<IngredientDto> allIngredients = restClient.get()
-                .uri("/api/v1/ingredient/")
-                .retrieve()
-                .body(new ParameterizedTypeReference<>() {
-                });
+        // Retrieve
+        List<IngredientDto> allIngredients =
+                restClient.get().uri("/api/v1/ingredient/").retrieve().body(new ParameterizedTypeReference<>() {});
 
         assertThat(allIngredients).hasSize(1);
 
-        //Update
-        String updateJson = objectMapper.writeValueAsString(
-                new IngredientDto("oregano", ingredientDto.getId(), unit));
-        var updateIngredient = restClient.put()
-                .uri("/api/v1/ingredient/"+ingredientDto.getId())
+        // Update
+        String updateJson = objectMapper.writeValueAsString(new IngredientDto("oregano", ingredientDto.getId(), unit));
+        var updateIngredient = restClient
+                .put()
+                .uri("/api/v1/ingredient/" + ingredientDto.getId())
                 .body(updateJson)
                 .retrieve()
                 .body(IngredientDto.class);
@@ -54,9 +51,10 @@ public class IngredientIntegrationTest extends SpringTestBase {
         assertThat(updateIngredient.getName()).isEqualTo("oregano");
         assertThat(updateIngredient.getId()).isEqualTo(ingredientDto.getId());
 
-        //Delete
-        var response = restClient.delete()
-                .uri("/api/v1/ingredient/"+ingredientDto.getId())
+        // Delete
+        var response = restClient
+                .delete()
+                .uri("/api/v1/ingredient/" + ingredientDto.getId())
                 .retrieve()
                 .toBodilessEntity();
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
@@ -67,7 +65,8 @@ public class IngredientIntegrationTest extends SpringTestBase {
         // Create ingredient without a unit
         var ingredientDto = new IngredientDto("thyme", null, null);
         String createJson = objectMapper.writeValueAsString(ingredientDto);
-        ingredientDto = restClient.post()
+        ingredientDto = restClient
+                .post()
                 .uri("/api/v1/ingredient/")
                 .body(createJson)
                 .retrieve()
@@ -77,9 +76,9 @@ public class IngredientIntegrationTest extends SpringTestBase {
 
         // Update with a unit (gram = id 1)
         var unit = new UnitDto(1L, "Gram", "g", null, 1.0);
-        String updateJson = objectMapper.writeValueAsString(
-                new IngredientDto("thyme", ingredientDto.getId(), unit));
-        var updated = restClient.put()
+        String updateJson = objectMapper.writeValueAsString(new IngredientDto("thyme", ingredientDto.getId(), unit));
+        var updated = restClient
+                .put()
                 .uri("/api/v1/ingredient/" + ingredientDto.getId())
                 .body(updateJson)
                 .retrieve()
@@ -100,7 +99,8 @@ public class IngredientIntegrationTest extends SpringTestBase {
         }
 
         // Get page 0, size 2
-        PageResponse<IngredientDto> page = restClient.get()
+        PageResponse<IngredientDto> page = restClient
+                .get()
                 .uri("/api/v1/ingredient/page?page=0&size=2")
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
@@ -119,7 +119,8 @@ public class IngredientIntegrationTest extends SpringTestBase {
         // Create ingredient and alias
         var unit = new UnitDto(1L, "Gram", "g", null, 1.0);
         String ingredientJson = objectMapper.writeValueAsString(new IngredientDto("basil", null, unit));
-        IngredientDto ingredient = restClient.post()
+        IngredientDto ingredient = restClient
+                .post()
                 .uri("/api/v1/ingredient/")
                 .body(ingredientJson)
                 .retrieve()
@@ -129,10 +130,16 @@ public class IngredientIntegrationTest extends SpringTestBase {
         // Save alias
         var aliasDto = new IngredientAliasDto("basilico", ingredient.getId(), 1L);
         String aliasJson = objectMapper.writeValueAsString(aliasDto);
-        restClient.post().uri("/api/v1/ingredient-alias/").body(aliasJson).retrieve().toBodilessEntity();
+        restClient
+                .post()
+                .uri("/api/v1/ingredient-alias/")
+                .body(aliasJson)
+                .retrieve()
+                .toBodilessEntity();
 
         // GET aliases for ingredient
-        List<IngredientAliasResponseDto> aliases = restClient.get()
+        List<IngredientAliasResponseDto> aliases = restClient
+                .get()
                 .uri("/api/v1/ingredient/" + ingredient.getId() + "/alias")
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
@@ -142,13 +149,15 @@ public class IngredientIntegrationTest extends SpringTestBase {
         Long aliasId = aliases.getFirst().getId();
 
         // DELETE alias
-        restClient.delete()
+        restClient
+                .delete()
                 .uri("/api/v1/ingredient-alias/" + aliasId)
                 .retrieve()
                 .toBodilessEntity();
 
         // GET aliases again — should be empty
-        List<IngredientAliasResponseDto> afterDelete = restClient.get()
+        List<IngredientAliasResponseDto> afterDelete = restClient
+                .get()
                 .uri("/api/v1/ingredient/" + ingredient.getId() + "/alias")
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
@@ -161,9 +170,13 @@ public class IngredientIntegrationTest extends SpringTestBase {
         String json = objectMapper.writeValueAsString(new IngredientDto("basil", null, null));
         restClient.post().uri("/api/v1/ingredient/").body(json).retrieve().toBodilessEntity();
 
-        assertThatThrownBy(() ->
-                restClient.post().uri("/api/v1/ingredient/").body(json).retrieve().toBodilessEntity()
-        ).isInstanceOf(HttpClientErrorException.class)
+        assertThatThrownBy(() -> restClient
+                        .post()
+                        .uri("/api/v1/ingredient/")
+                        .body(json)
+                        .retrieve()
+                        .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.class)
                 .satisfies(e -> assertThat(((HttpClientErrorException) e).getStatusCode())
                         .isEqualTo(HttpStatusCode.valueOf(409)));
     }
@@ -174,9 +187,13 @@ public class IngredientIntegrationTest extends SpringTestBase {
         restClient.post().uri("/api/v1/ingredient/").body(json1).retrieve().toBodilessEntity();
 
         String json2 = objectMapper.writeValueAsString(new IngredientDto("BASIL", null, null));
-        assertThatThrownBy(() ->
-                restClient.post().uri("/api/v1/ingredient/").body(json2).retrieve().toBodilessEntity()
-        ).isInstanceOf(HttpClientErrorException.class)
+        assertThatThrownBy(() -> restClient
+                        .post()
+                        .uri("/api/v1/ingredient/")
+                        .body(json2)
+                        .retrieve()
+                        .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.class)
                 .satisfies(e -> assertThat(((HttpClientErrorException) e).getStatusCode())
                         .isEqualTo(HttpStatusCode.valueOf(409)));
     }
@@ -187,9 +204,13 @@ public class IngredientIntegrationTest extends SpringTestBase {
         restClient.post().uri("/api/v1/ingredient/").body(json1).retrieve().toBodilessEntity();
 
         String json2 = objectMapper.writeValueAsString(new IngredientDto("  basil  ", null, null));
-        assertThatThrownBy(() ->
-                restClient.post().uri("/api/v1/ingredient/").body(json2).retrieve().toBodilessEntity()
-        ).isInstanceOf(HttpClientErrorException.class)
+        assertThatThrownBy(() -> restClient
+                        .post()
+                        .uri("/api/v1/ingredient/")
+                        .body(json2)
+                        .retrieve()
+                        .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.class)
                 .satisfies(e -> assertThat(((HttpClientErrorException) e).getStatusCode())
                         .isEqualTo(HttpStatusCode.valueOf(409)));
     }
@@ -200,14 +221,22 @@ public class IngredientIntegrationTest extends SpringTestBase {
         restClient.post().uri("/api/v1/ingredient/").body(basilJson).retrieve().toBodilessEntity();
 
         String oreganoJson = objectMapper.writeValueAsString(new IngredientDto("oregano", null, null));
-        IngredientDto oregano = restClient.post().uri("/api/v1/ingredient/").body(oreganoJson).retrieve()
+        IngredientDto oregano = restClient
+                .post()
+                .uri("/api/v1/ingredient/")
+                .body(oreganoJson)
+                .retrieve()
                 .body(IngredientDto.class);
         assertThat(oregano).isNotNull();
 
         String updateJson = objectMapper.writeValueAsString(new IngredientDto("basil", oregano.getId(), null));
-        assertThatThrownBy(() ->
-                restClient.put().uri("/api/v1/ingredient/" + oregano.getId()).body(updateJson).retrieve().toBodilessEntity()
-        ).isInstanceOf(HttpClientErrorException.class)
+        assertThatThrownBy(() -> restClient
+                        .put()
+                        .uri("/api/v1/ingredient/" + oregano.getId())
+                        .body(updateJson)
+                        .retrieve()
+                        .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.class)
                 .satisfies(e -> assertThat(((HttpClientErrorException) e).getStatusCode())
                         .isEqualTo(HttpStatusCode.valueOf(409)));
     }

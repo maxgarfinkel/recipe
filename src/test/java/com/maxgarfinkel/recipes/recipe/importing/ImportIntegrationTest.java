@@ -1,19 +1,18 @@
 package com.maxgarfinkel.recipes.recipe.importing;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.maxgarfinkel.recipes.SpringTestBase;
 import com.maxgarfinkel.recipes.ingredient.IngredientDto;
 import com.maxgarfinkel.recipes.unit.UnitDto;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.client.HttpClientErrorException;
-
-import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.when;
 
 class ImportIntegrationTest extends SpringTestBase {
 
@@ -41,13 +40,15 @@ class ImportIntegrationTest extends SpringTestBase {
         // Save an ingredient that the draft can resolve
         var unit = new UnitDto(1L, "Gram", "g", null, 1.0);
         var ingredient = new IngredientDto("pasta", null, unit);
-        restClient.post()
+        restClient
+                .post()
                 .uri("/api/v1/ingredient/")
                 .body(objectMapper.writeValueAsString(ingredient))
                 .retrieve()
                 .body(IngredientDto.class);
 
-        var result = restClient.post()
+        var result = restClient
+                .post()
                 .uri("/api/v1/recipe/import/preview")
                 .body(objectMapper.writeValueAsString(Map.of("url", "https://test-recipe.example.com")))
                 .retrieve()
@@ -70,13 +71,13 @@ class ImportIntegrationTest extends SpringTestBase {
 
     @Test
     void missingUrl_returns400() {
-        assertThatThrownBy(() ->
-                restClient.post()
+        assertThatThrownBy(() -> restClient
+                        .post()
                         .uri("/api/v1/recipe/import/preview")
                         .body("{}")
                         .retrieve()
-                        .toBodilessEntity()
-        ).isInstanceOf(HttpClientErrorException.class)
+                        .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.class)
                 .satisfies(e -> assertThat(((HttpClientErrorException) e).getStatusCode())
                         .isEqualTo(HttpStatusCode.valueOf(400)));
     }

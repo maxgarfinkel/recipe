@@ -5,14 +5,13 @@ import com.maxgarfinkel.recipes.ingredient.Ingredient;
 import com.maxgarfinkel.recipes.ingredient.IngredientService;
 import com.maxgarfinkel.recipes.unit.Unit;
 import com.maxgarfinkel.recipes.unit.UnitService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -27,10 +26,7 @@ public class RecipeService {
     }
 
     List<RecipeDto> getRecipes() {
-        return recipeRepository.findAll()
-                .stream()
-                .map(Recipe::toDto)
-                .toList();
+        return recipeRepository.findAll().stream().map(Recipe::toDto).toList();
     }
 
     @Transactional
@@ -43,11 +39,10 @@ public class RecipeService {
 
     @Transactional
     RecipeDto updateRecipe(Long id, RecipeDto recipeDto) {
-        var recipe = recipeRepository.findById(id)
+        var recipe = recipeRepository
+                .findById(id)
                 .orElseThrow(() -> new ItemNotFound(
-                        recipeDto.getId(),
-                        "recipe",
-                        "Recipe with Id: " + recipeDto.getId() + " not found"));
+                        recipeDto.getId(), "recipe", "Recipe with Id: " + recipeDto.getId() + " not found"));
 
         var ingredients = getIngredients(recipeDto);
         var unitMap = getUnits(recipeDto);
@@ -78,7 +73,6 @@ public class RecipeService {
                 .distinct()
                 .toList();
         if (unitIds.isEmpty()) return Map.of();
-        return unitService.findAllById(unitIds).stream()
-                .collect(Collectors.toMap(Unit::getId, Function.identity()));
+        return unitService.findAllById(unitIds).stream().collect(Collectors.toMap(Unit::getId, Function.identity()));
     }
 }

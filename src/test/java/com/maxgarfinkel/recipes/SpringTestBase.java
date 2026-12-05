@@ -29,11 +29,11 @@ public class SpringTestBase {
 
     @BeforeEach
     public void beforeEach() {
-        restClient = restClient.mutate()
+        restClient = restClient
+                .mutate()
                 .baseUrl("http://localhost:" + port + "/")
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer test-token")
                 .build();
         DatabaseCleaner.clean(jdbcTemplate);
     }
-
 }

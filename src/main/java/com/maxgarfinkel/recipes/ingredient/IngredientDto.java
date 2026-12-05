@@ -13,5 +13,4 @@ public class IngredientDto {
     public Long getUnitId() {
         return defaultUnit != null ? defaultUnit.getId() : null;
     }
-
 }
