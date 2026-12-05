@@ -127,6 +127,10 @@ start installs `e2e/` dependencies and Chromium if they're missing. The `verify-
     manifests and lockfiles; `git push`; `make reset-db`. Denied: reading or editing `.env` (production secrets),
     `./deploy.sh`, force pushes, skipping hooks (`--no-verify`, `LEFTHOOK=0`). Add a rule when a routine,
     safe command prompts; keep anything outward-facing or destructive out of `allow`.
+  - Write commands so they match: `make check`, `make test 2>&1 | tail -40` and the like run without a prompt, but a
+    shell expansion (`${PIPESTATUS[0]}`, `$(…)`), a `for` loop or `awk`, or a `cd` outside the repo makes the whole
+    command need approval. `make` already prints one PASS/FAIL line per step and exits non-zero on failure; read
+    files with the Read and Grep tools, and logs in `build/logs/`.
   - Enables the `playwright` server from `.mcp.json`.
 - Hooks (`.claude/hooks/`, need `jq`):
   - `format-file.sh` (after Edit/Write): Prettier on a `recipe-ui/` file, Spotless (`spotlessApply
