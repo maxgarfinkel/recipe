@@ -16,10 +16,10 @@ Full-stack recipe manager with AI-assisted import from URLs and photos.
 | Command | What it does | Needs Docker |
 |---|---|---|
 | `make doctor` | Checks Java 21, Node (^20.19 or >=22.12), npm, `node_modules`, Docker daemon. Docker down is a warning only. | No |
-| `make check` | Frontend lint, type check, unit tests, production-bundle check (no dev-auth code), dependency rules (dependency-cruiser); backend format check (Spotless), compile with `-Xlint:all`, Error Prone and NullAway as errors, every test that needs no database, its coverage minimum, and the ArchUnit rules. Prints the frozen-violation count per architecture rule. Runs all steps, then fails if any failed. | No |
+| `make check` | Frontend format check (Prettier), lint (type-aware ESLint), type check, unit tests and their coverage minimum, knip (unused files, exports, dependencies), production-bundle check (no dev-auth code), dependency rules (dependency-cruiser); backend format check (Spotless), compile with `-Xlint:all`, Error Prone and NullAway as errors, every test that needs no database, its coverage minimum, and the ArchUnit rules. Prints the baselined count per rule (ESLint, knip, ArchUnit). Runs all steps, then fails if any failed. | No |
 | `make check-frontend` / `make check-backend` | One side of `make check`. | No |
 | `make test` | Every test: frontend (unit + bundle check), backend non-DB, ArchUnit, and DB-backed against a throwaway Testcontainers Postgres, then the coverage minimum for all backend tests together. Never touches the dev database. Stops with a clear message if Docker is down. | Yes |
-| `make format` | Formats the backend Java sources (`spotlessApply`, palantir-java-format). Run it before `make check` after editing Java. | No |
+| `make format` | Formats the backend Java sources (`spotlessApply`, palantir-java-format) and the frontend (Prettier). Run it before `make check` after editing code. | No |
 | `make java-warnings` | Compiles with the baselined static-analysis rules switched on as warnings and prints hits per rule (the V3 work list); never fails on them. Full list in `build/logs/java-warnings.log`. | No |
 | `make e2e` | Playwright suite (`e2e/tests/`) in headless Chromium against a throwaway stack: fresh Postgres container on :15432 (seeded), backend jar on :18080 (`e2e` profile: dev login, Anthropic stub), `vite build --mode e2e` bundle served by `vite preview` on :14173. Always torn down; runs alongside `make up`. `ARGS=tests/import.spec.ts` (any Playwright args) runs part of it. ~35 s. | Yes |
 | `make up` | Starts Postgres (compose), the backend jar (`dev` profile: dev login, Anthropic stub) and the Vite dev server (`VITE_AUTH_MODE=dev`) in the background; waits for `/actuator/health` and the UI; seeds if the database has no recipes; prints the URLs. Idempotent. | Yes |
@@ -76,9 +76,11 @@ Use these only when `make` has no target for what you need.
 ./gradlew jacocoAllReport          # coverage of all backend tests (needs Docker): build/reports/jacoco/all/html
 ./gradlew bootRun                  # backend on :8080; Spring Boot Docker Compose support starts compose.yaml
 cd recipe-ui && npm run dev        # frontend on :5173, proxies /api/* to :8080
-cd recipe-ui && npm test           # Vitest, single run
+cd recipe-ui && npm test           # Vitest, single run, with the coverage minimum (report: recipe-ui/coverage/)
 cd recipe-ui && npm run test:watch # Vitest, watch mode: never run this unattended, it doesn't exit
-cd recipe-ui && npm run lint       # ESLint
+cd recipe-ui && npm run lint       # ESLint (type-aware; warnings fail too)
+cd recipe-ui && npm run format     # Prettier (format:check: verify only)
+cd recipe-ui && npm run knip       # knip against knip-baseline.json (-- --prune drops fixed findings)
 cd recipe-ui && npm run arch       # dependency-cruiser rules (.dependency-cruiser.mjs)
 cd recipe-ui && npm run typecheck  # tsc -b
 cd recipe-ui && npm run build      # type check + production bundle
@@ -118,7 +120,7 @@ DB-backed tests never use the dev database: they get their own Postgres containe
 ```
 recipes/
 ├── Makefile                       # entry point: help, doctor, check, test, format, java-warnings, up/down, e2e
-├── scripts/harness/               # step.sh (logging step runner), doctor.sh, arch-baseline.sh (frozen counts)
+├── scripts/harness/               # step.sh (logging step runner), doctor.sh, baseline-counts.sh (baselined counts)
 ├── scripts/dev/                   # stack.sh (make up/down/status/logs/seed/reset-db), seed.sql
 ├── scripts/e2e/                   # run.sh (make e2e: throwaway stack + Playwright), playwright-mcp.sh (.mcp.json)
 ├── e2e/                           # Playwright suite: own package.json; tests/*.spec.ts, tests/fixtures.ts
@@ -353,13 +355,28 @@ the migration together. Column types Hibernate would guess wrong are declared on
   features don't import the shell; `Ingredient/` doesn't import `recipe/`; `recipe/` doesn't import
   `recipe/importing/`; `testUtils/` only from `*.test.ts(x)`; production code imports no test file and no
   devDependency; only `auth/` imports `@auth0/*`; every import resolves. No baseline: src/ had no violations.
-- `make check` prints the frozen count per rule under each architecture step (`scripts/harness/arch-baseline.sh`).
+- `make check` prints the frozen count per rule under each architecture step (`scripts/harness/baseline-counts.sh`).
 
-### Lint baseline
+### Frontend static analysis (`recipe-ui/`)
 
-`recipe-ui/eslint-suppressions.json` records existing ESLint errors (ESLint bulk suppressions) so lint stays green.
-Don't add to it: fix new errors. When you fix a suppressed one, run `npx eslint . --prune-suppressions` in
-`recipe-ui/`.
+- Formatting: Prettier 3 (pinned exactly; `.prettierrc.json`: 4-space, width 120, single quotes). `make check` fails
+  on unformatted files; `make format` fixes them. `package.json` is left to npm. The reformat commit is listed in
+  `.git-blame-ignore-revs`.
+- Lint (`eslint.config.js`): typescript-eslint `strictTypeChecked` (type-aware, reads the TS projects), React Hooks,
+  React Refresh, jsx-a11y `recommended`; on `*.test.ts(x)` also Testing Library (`flat/react`, minus
+  `no-manual-cleanup`: see the cleanup rule above) and `@vitest/eslint-plugin` `recommended`; `eslint-config-prettier`
+  last. `--max-warnings 0`, so set new rules to error. `@vitest/eslint-plugin` is pinned to 1.6.27: later versions
+  need TypeScript 6 (U3).
+- Lint baseline: `eslint-suppressions.json` records the hits that existed when H8 added these rules (ESLint bulk
+  suppressions, a count per file and rule), cleared by V1. Don't add to it: fix new errors. A new hit of a rule a file
+  already has suppressed still fails, since the count rises. When you fix a suppressed one, run
+  `npx eslint . --prune-suppressions` in `recipe-ui/`.
+- knip (`npm run knip` → `scripts/knip-baseline.mjs`): unused files, exports, types and dependencies. Findings that
+  existed at H8 are in `knip-baseline.json` (type, file, name; no line numbers), cleared by V2. A new finding fails;
+  a fixed one is reported until `npm run knip -- --prune` removes it (commit that). Don't add to the baseline: fix the
+  finding, or configure knip in a `knip.json` if it is wrong.
+- Coverage: Vitest v8 coverage of `src/` (tests, `testUtils/` excluded), minimums in `vite.config.ts`
+  (`test.coverage.thresholds`), set at H8's levels rounded down. Raise them when coverage rises; never lower them.
 
 ---
 
@@ -372,12 +389,14 @@ Don't add to it: fix new errors. When you fix a suppressed one, run `npx eslint 
 | `src/test/resources/archunit.properties` | ArchUnit: frozen-violation store location; store creation off |
 | `recipe-ui/.dependency-cruiser.mjs` | Frontend dependency rules |
 | `lombok.config` | Marks Lombok-generated code (`@lombok.Generated`) so coverage ignores it |
-| `.git-blame-ignore-revs` | Mechanical commits (the H6 reformat) for `git blame --ignore-revs-file` |
+| `.git-blame-ignore-revs` | Mechanical commits (the H6 and H8 reformats) for `git blame --ignore-revs-file` |
 | `src/main/resources/application.yaml` | Datasource, Auth0, Anthropic, upload limits (env vars with local defaults) |
-| `recipe-ui/vite.config.ts` | React + Tailwind plugins, `/api` proxy (target `API_PROXY_TARGET`, default `:8080`; also used by `vite preview`), Vitest config |
+| `recipe-ui/vite.config.ts` | React + Tailwind plugins, `/api` proxy (target `API_PROXY_TARGET`, default `:8080`; also used by `vite preview`), Vitest config with coverage minimums |
 | `e2e/playwright.config.ts` | Playwright: base URL `E2E_BASE_URL` (default `:14173`), 1 worker, traces/screenshots on failure into `build/e2e/` |
 | `.mcp.json` | Playwright MCP server for Claude Code |
-| `recipe-ui/eslint.config.js` | ESLint: TypeScript, React Hooks, React Refresh; ignores `dist/`, `coverage/` |
+| `recipe-ui/eslint.config.js` | ESLint: typescript-eslint strictTypeChecked, React Hooks, React Refresh, jsx-a11y, Testing Library, Vitest; ignores `dist/`, `coverage/` |
+| `recipe-ui/eslint-suppressions.json` / `recipe-ui/knip-baseline.json` | Baselined ESLint hits (V1) / knip findings (V2) |
+| `recipe-ui/.prettierrc.json` / `.prettierignore` | Frontend formatting |
 | `recipe-ui/tsconfig.app.json` | Strict TypeScript, no unused locals/parameters |
 | `compose.yaml` / `compose.prod.yaml` | Local Postgres / production stack |
 | `.env.example` | Production environment variables |

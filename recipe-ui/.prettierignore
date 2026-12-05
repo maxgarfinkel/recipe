@@ -1,0 +1,8 @@
+# Generated or not ours to format.
+dist/
+coverage/
+node_modules/
+package.json
+package-lock.json
+eslint-suppressions.json
+knip-baseline.json

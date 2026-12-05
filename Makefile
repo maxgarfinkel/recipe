@@ -7,6 +7,7 @@ SHELL := /bin/bash
 
 STEP   := scripts/harness/step.sh
 STACK  := scripts/dev/stack.sh
+BASELINES := scripts/harness/baseline-counts.sh
 GRADLE := ./gradlew --console=plain
 NPM    := npm --prefix recipe-ui
 UI_DEPS := recipe-ui/node_modules/.package-lock.json
@@ -21,7 +22,7 @@ help: ## List targets
 doctor: ## Check Java, Node and the Docker daemon
 	@scripts/harness/doctor.sh
 
-check: ## Fast checks, no Docker needed: frontend lint, types, unit tests, bundle check, architecture; backend format, compile, non-DB tests, architecture
+check: ## Fast checks, no Docker needed: frontend format, lint, types, unit tests + coverage, knip, bundle check, architecture; backend format, compile, non-DB tests, architecture
 	@echo "make check  (logs in build/logs/)"
 	@failed=0; \
 	$(MAKE) --no-print-directory check-frontend || failed=1; \
@@ -29,14 +30,18 @@ check: ## Fast checks, no Docker needed: frontend lint, types, unit tests, bundl
 	if [ $$failed -eq 0 ]; then echo "check: PASS"; else echo "check: FAIL (see logs above)"; fi; \
 	exit $$failed
 
-check-frontend: $(UI_DEPS) ## Frontend lint, type check, unit tests, the no-dev-auth bundle check and dependency rules
+check-frontend: $(UI_DEPS) ## Frontend format, lint, type check, unit tests with coverage minimum, knip, the no-dev-auth bundle check and dependency rules
 	@failed=0; \
-	$(STEP) frontend-lint         $(NPM) run lint        || failed=1; \
-	$(STEP) frontend-typecheck    $(NPM) run typecheck   || failed=1; \
-	$(STEP) frontend-test         $(NPM) test            || failed=1; \
-	$(STEP) frontend-bundle-check $(NPM) run test:bundle || failed=1; \
-	$(STEP) frontend-architecture $(NPM) run arch        || failed=1; \
-	scripts/harness/arch-baseline.sh frontend; \
+	$(STEP) frontend-format       $(NPM) run format:check || failed=1; \
+	$(STEP) frontend-lint         $(NPM) run lint         || failed=1; \
+	$(BASELINES) eslint; \
+	$(STEP) frontend-typecheck    $(NPM) run typecheck    || failed=1; \
+	$(STEP) frontend-test         $(NPM) test             || failed=1; \
+	$(STEP) frontend-knip         $(NPM) run knip         || failed=1; \
+	$(BASELINES) knip; \
+	$(STEP) frontend-bundle-check $(NPM) run test:bundle  || failed=1; \
+	$(STEP) frontend-architecture $(NPM) run arch         || failed=1; \
+	$(BASELINES) frontend; \
 	exit $$failed
 
 check-backend: ## Backend format, compile (-Xlint, Error Prone, NullAway), non-DB tests, coverage minimum, ArchUnit rules
@@ -46,7 +51,7 @@ check-backend: ## Backend format, compile (-Xlint, Error Prone, NullAway), non-D
 	$(STEP) backend-unit-test    $(GRADLE) test                          || failed=1; \
 	$(STEP) backend-coverage     $(GRADLE) jacocoTestReport jacocoTestCoverageVerification || failed=1; \
 	$(STEP) backend-architecture $(GRADLE) architectureTest              || failed=1; \
-	scripts/harness/arch-baseline.sh backend; \
+	$(BASELINES) backend; \
 	exit $$failed
 
 java-warnings: ## List the backend's baselined static-analysis hits (the V3 work list); never fails on them
@@ -54,8 +59,11 @@ java-warnings: ## List the backend's baselined static-analysis hits (the V3 work
 	  grep -oE 'warning: \[[A-Za-z]+\]' build/logs/java-warnings.log | sort | uniq -c | sort -rn; \
 	  echo "Full list: build/logs/java-warnings.log"
 
-format: ## Format the backend Java sources (Spotless)
-	@$(STEP) backend-format-apply $(GRADLE) spotlessApply
+format: $(UI_DEPS) ## Format the backend (Spotless) and frontend (Prettier) sources
+	@failed=0; \
+	$(STEP) backend-format-apply  $(GRADLE) spotlessApply || failed=1; \
+	$(STEP) frontend-format-apply $(NPM) run format       || failed=1; \
+	exit $$failed
 
 test: require-docker $(UI_DEPS) ## Every test: frontend, backend non-DB and DB-backed (Testcontainers; needs Docker)
 	@echo "make test  (logs in build/logs/)"

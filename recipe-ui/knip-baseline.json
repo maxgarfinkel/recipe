@@ -1,0 +1,6 @@
+[
+  "devDependencies\tpackage.json\tautoprefixer",
+  "types\tsrc/Ingredient/IngredientsSelector.tsx\tIngredientsSelectorProps",
+  "types\tsrc/Ingredient/NewIngredientModal.tsx\tNewIngredientModalProps",
+  "types\tsrc/Types.ts\tImportedIngredientLine"
+]

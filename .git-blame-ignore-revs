@@ -1,3 +1,5 @@
 # Mechanical commits hidden from `git blame` (git config blame.ignoreRevsFile .git-blame-ignore-revs).
 # H6: Java sources formatted with palantir-java-format.
 8c93af099fa29632e216f36a2f57358c9f076ec8
+# H8: frontend sources formatted with Prettier.
+ef4b3861ab12ef8122f1c1301e5d126c5fc9e60e
