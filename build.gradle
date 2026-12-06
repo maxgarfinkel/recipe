@@ -142,7 +142,11 @@ tasks.withType(JavaCompile).configureEach {
 // container's URL; a DB test that forgets the annotation fails fast instead of reaching the dev database.
 def unreachableDatasource = 'jdbc:postgresql://use-PostgresTest-annotation.invalid:5432/none'
 
+// Guard: no test JVM sees the shell's ANTHROPIC_* variables. Otherwise a set ANTHROPIC_API_KEY makes the real
+// client "configured" and @PostgresTest imports call api.anthropic.com: money per run, and coverage that depends on
+// the shell. Tests that need a client mock AnthropicClient or use the dev profile's stub.
 tasks.withType(Test).configureEach {
+    environment.keySet().removeIf { it.startsWith('ANTHROPIC_') }
     systemProperty 'spring.datasource.url', unreachableDatasource
     // A failed test's message in the console (and so in build/logs/), not only its exception class.
     testLogging { exceptionFormat = 'full' }
@@ -220,8 +224,10 @@ jacoco {
 }
 
 def coverageMinimums = [
-        test: [LINE: 0.67, BRANCH: 0.64],   // measured 2026-12-05: 67.6 % lines, 64.6 % branches
-        all : [LINE: 0.92, BRANCH: 0.76],   // measured 2026-12-05: 92.8 % lines, 76.3 % branches
+        // measured 2026-12-06 (HttpAnthropicClientTest added; ANTHROPIC_* kept out of test JVMs, which the
+        // 2026-12-05 "all" figure wasn't: a set key made imports call the real API and cover its error path)
+        test: [LINE: 0.70, BRANCH: 0.67],   // 70.9 % lines, 67.3 % branches
+        all : [LINE: 0.93, BRANCH: 0.78],   // 93.9 % lines, 78.1 % branches
 ]
 
 def coverageRules = { Map<String, BigDecimal> minimums ->

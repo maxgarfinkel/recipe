@@ -14,11 +14,19 @@ public class HttpAnthropicClient implements AnthropicClient {
 
     private static final String MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 
+    private final String messagesUrl;
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
     private final String apiKey;
 
     public HttpAnthropicClient(RestClient.Builder restClientBuilder, ObjectMapper objectMapper, String apiKey) {
+        this(restClientBuilder, objectMapper, apiKey, MESSAGES_URL);
+    }
+
+    /** Tests point the client at a local server instead of the real API. */
+    HttpAnthropicClient(
+            RestClient.Builder restClientBuilder, ObjectMapper objectMapper, String apiKey, String messagesUrl) {
+        this.messagesUrl = messagesUrl;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
         factory.setReadTimeout(Duration.ofSeconds(30));
@@ -38,7 +46,7 @@ public class HttpAnthropicClient implements AnthropicClient {
             String json = objectMapper.writeValueAsString(requestBody);
             String responseBody = restClient
                     .post()
-                    .uri(MESSAGES_URL)
+                    .uri(messagesUrl)
                     .header("x-api-key", apiKey)
                     .header("anthropic-version", "2023-06-01")
                     .header("content-type", "application/json")

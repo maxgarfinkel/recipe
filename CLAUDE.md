@@ -404,6 +404,9 @@ the migration together. Column types Hibernate would guess wrong are declared on
   against `compose.prod.yaml`).
 - Every Gradle test JVM gets an unresolvable `spring.datasource.url`, so a DB test missing `@PostgresTest`
   fails with `UnknownHostException: use-PostgresTest-annotation.invalid` instead of reaching a real database.
+- Every Gradle test JVM also runs without the shell's `ANTHROPIC_*` variables, so no test reaches the real Anthropic
+  API (or costs money) and coverage doesn't depend on the shell. Tests mock `AnthropicClient`, use the `dev`
+  profile's stub, or (`HttpAnthropicClientTest`) point the real client at a local server.
 - `./gradlew test` runs everything else: `@WebMvcTest` controller tests and plain unit tests.
 - `DatabaseCleaner.clean(jdbcTemplate)` (called before each test by `SpringTestBase` and `RecipeJPATest`)
   truncates every public table and restarts every sequence, read from the catalog: new tables need no change.
